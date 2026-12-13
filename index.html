@@ -409,40 +409,26 @@
 
 <script>
 const SUPABASE_URL = "https://dyexenkmuafnduxpnsxg.supabase.co";
-const SUPABASE_KEY = "sb_publishable_jNxP3HPA4__Y-5SKEpdS3g_-OI2wYmi";
+const SUPABASE_KEY = "PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
 
-const supabaseClient = supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);<script>
-async function testSupabase() {
-  const { data, error } = await supabaseClient.auth.getSession();
+if (window.supabase) {
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
 
-  if (error) {
-    alert("Connection error: " + error.message);
-  } else {
-    alert("Supabase connection successful!");
-  }
-}
-
-testSupabase();
-</script>
-<script>
-async function testSupabase() {
-  try {
-    const { error } = await supabaseClient.auth.getSession();
-
+  supabaseClient.auth.getSession().then(({ error }) => {
     if (error) {
       alert("Connection error: " + error.message);
     } else {
       alert("Supabase connection successful!");
     }
-  } catch (err) {
-    alert("Test failed: " + err.message);
-  }
+  }).catch(error => {
+    alert("Test failed: " + error.message);
+  });
+} else {
+  alert("Supabase library failed to load.");
 }
-
-testSupabase();
 </script>
 </body>
 </html>
