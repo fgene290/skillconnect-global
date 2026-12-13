@@ -244,6 +244,10 @@
       <a href="#join">Join Us</a>
       <button class="install-btn" id="installBtn" hidden>Install App</button>
     </nav>
+    <div class="auth-buttons">
+  <button onclick="showAuth('login')">Login</button>
+  <button onclick="showAuth('signup')">Sign Up</button>
+    </div>
   </header>
 
   <section class="hero" id="home">
@@ -430,5 +434,62 @@ if (window.supabase) {
   alert("Supabase library failed to load.");
 }
 </script>
+  <div id="authModal" style="display:none; position:fixed; inset:0; background:#0009; z-index:9999; justify-content:center; align-items:center;">
+  <div style="background:white; padding:25px; border-radius:15px; width:90%; max-width:380px; color:#101d3a;">
+    <h2 id="authTitle">Create Account</h2>
+
+    <input id="authEmail" type="email" placeholder="Email address" style="width:100%; padding:12px; margin:8px 0; box-sizing:border-box;">
+
+    <input id="authPassword" type="password" placeholder="Password" style="width:100%; padding:12px; margin:8px 0; box-sizing:border-box;">
+
+    <button onclick="submitAuth()" style="width:100%; padding:12px; margin-top:10px;">Continue</button>
+
+    <p id="authMessage"></p>
+
+    <button onclick="closeAuth()">Close</button>
+  </div>
+</div>
+
+<script>
+let authMode = "signup";
+
+function showAuth(mode) {
+  authMode = mode;
+  document.getElementById("authTitle").textContent =
+    mode === "signup" ? "Create Account" : "Login";
+
+  document.getElementById("authMessage").textContent = "";
+  document.getElementById("authModal").style.display = "flex";
+}
+
+function closeAuth() {
+  document.getElementById("authModal").style.display = "none";
+}
+
+async function submitAuth() {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const message = document.getElementById("authMessage");
+
+  if (!email || !password) {
+    message.textContent = "Enter your email and password.";
+    return;
+  }
+
+  message.textContent = "Please wait...";
+
+  const result = authMode === "signup"
+    ? await supabaseClient.auth.signUp({ email, password })
+    : await supabaseClient.auth.signInWithPassword({ email, password });
+
+  if (result.error) {
+    message.textContent = result.error.message;
+  } else {
+    message.textContent = authMode === "signup"
+      ? "Account created! Check your email to confirm."
+      : "Login successful!";
+  }
+}
+  </script>
 </body>
 </html>
