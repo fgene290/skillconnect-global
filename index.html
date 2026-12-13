@@ -414,7 +414,19 @@ const SUPABASE_KEY = "sb_publishable_jNxP3HPA4__Y-5SKEpdS3g_-OI2wYmi";
 const supabaseClient = supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
-);
+);<script>
+async function testSupabase() {
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error) {
+    alert("Connection error: " + error.message);
+  } else {
+    alert("Supabase connection successful!");
+  }
+}
+
+testSupabase();
+</script>
 </script>
 </body>
 </html>
