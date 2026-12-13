@@ -427,6 +427,22 @@ async function testSupabase() {
 
 testSupabase();
 </script>
+<script>
+async function testSupabase() {
+  try {
+    const { error } = await supabaseClient.auth.getSession();
+
+    if (error) {
+      alert("Connection error: " + error.message);
+    } else {
+      alert("Supabase connection successful!");
+    }
+  } catch (err) {
+    alert("Test failed: " + err.message);
+  }
+}
+
+testSupabase();
 </script>
 </body>
 </html>
