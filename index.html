@@ -255,6 +255,104 @@
     justify-content: center;
   }
 }
+  /* SKILLCONNECT PREMIUM DARK THEME */
+
+:root {
+  --bg: #080d1a;
+  --surface: #111a2e;
+  --blue: #3978ff;
+  --text: #f5f7ff;
+  --muted: #9ba8c2;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+header {
+  background: rgba(8, 13, 26, 0.96);
+  border-bottom: 1px solid #26334d;
+}
+
+header a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.auth-buttons button {
+  background: transparent;
+  color: white;
+  border: 1px solid var(--blue);
+  border-radius: 10px;
+  padding: 12px 20px;
+  transition: 0.25s;
+}
+
+.auth-buttons button:last-child {
+  background: var(--blue);
+}
+
+.auth-buttons button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 20px #3978ff55;
+}
+
+section {
+  color: var(--text);
+}
+
+.card, .skill-card {
+  background: var(--surface);
+  border: 1px solid #26334d;
+  border-radius: 16px;
+  color: var(--text);
+}
+
+input {
+  background: #111a2e;
+  color: white;
+  border: 1px solid #34415d;
+  border-radius: 10px;
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+button {
+  cursor: pointer;
+}
+
+#authModal > div {
+  background: #111a2e !important;
+  color: white !important;
+  border: 1px solid #34415d;
+  border-radius: 18px !important;
+  box-shadow: 0 20px 60px #0009;
+}
+
+#authModal input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+footer {
+  background: #060a14;
+  color: var(--muted);
+  border-top: 1px solid #26334d;
+}
+
+@media (max-width: 600px) {
+  .auth-buttons {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .auth-buttons button {
+    padding: 10px 14px;
+  }
+      }
   </style>
 </head>
 
