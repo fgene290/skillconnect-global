@@ -651,6 +651,10 @@ async function submitAuth() {
         ? "Account created! Check your email to confirm."
         : "Login successful!";
     }
+    if (authMode === "login") {
+  closeAuth();
+  document.getElementById("profileSetup").style.display = "block";
+    }
   } catch (error) {
     message.textContent = "Something went wrong. Please try again.";
   }
