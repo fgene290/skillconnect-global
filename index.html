@@ -566,26 +566,12 @@ section p {
 
 <script>
 const SUPABASE_URL = "https://dyexenkmuafnduxpnsxg.supabase.co";
-const SUPABASE_KEY = "PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
+const SUPABASE_KEY = "sb_publishable_jNxP3HPA4__Y-5SKEpdS3g_-OI2wYmi";
 
-if (window.supabase) {
-  const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-  );
-
-  supabaseClient.auth.getSession().then(({ error }) => {
-    if (error) {
-      alert("Connection error: " + error.message);
-    } else {
-      alert("Supabase connection successful!");
-    }
-  }).catch(error => {
-    alert("Test failed: " + error.message);
-  });
-} else {
-  alert("Supabase library failed to load.");
-}
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 </script>
   <div id="authModal" style="display:none; position:fixed; inset:0; background:#0009; z-index:9999; justify-content:center; align-items:center;">
   <div style="background:white; padding:25px; border-radius:15px; width:90%; max-width:380px; color:#101d3a;">
