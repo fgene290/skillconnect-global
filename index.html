@@ -578,7 +578,11 @@ const supabaseClient = window.supabase.createClient(
     <h2 id="authTitle">Create Account</h2>
 
     <input id="authEmail" type="email" placeholder="Email address" style="width:100%; padding:12px; margin:8px 0; box-sizing:border-box;">
-
+<select id="accountType" style="width:100%; padding:12px; margin:8px 0;">
+  <option value="">Choose account type</option>
+  <option value="client">Client</option>
+  <option value="provider">Service Provider</option>
+</select>
     <input id="authPassword" type="password" placeholder="Password" style="width:100%; padding:12px; margin:8px 0; box-sizing:border-box;">
 
     <button onclick="submitAuth()" style="width:100%; padding:12px; margin-top:10px;">Continue</button>
@@ -605,9 +609,11 @@ function closeAuth() {
   document.getElementById("authModal").style.display = "none";
 }
 
+
 async function submitAuth() {
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
+  const accountType = document.getElementById("accountType").value;
   const message = document.getElementById("authMessage");
 
   if (!email || !password) {
@@ -615,20 +621,41 @@ async function submitAuth() {
     return;
   }
 
+  if (authMode === "signup" && !accountType) {
+    message.textContent = "Please choose an account type.";
+    return;
+  }
+
   message.textContent = "Please wait...";
 
-  const result = authMode === "signup"
-    ? await supabaseClient.auth.signUp({ email, password })
-    : await supabaseClient.auth.signInWithPassword({ email, password });
+  try {
+    const result = authMode === "signup"
+      ? await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              account_type: accountType
+            }
+          }
+        })
+      : await supabaseClient.auth.signInWithPassword({
+          email,
+          password
+        });
 
-  if (result.error) {
-    message.textContent = result.error.message;
-  } else {
-    message.textContent = authMode === "signup"
-      ? "Account created! Check your email to confirm."
-      : "Login successful!";
+    if (result.error) {
+      message.textContent = result.error.message;
+    } else {
+      message.textContent = authMode === "signup"
+        ? "Account created! Check your email to confirm."
+        : "Login successful!";
+    }
+  } catch (error) {
+    message.textContent = "Something went wrong. Please try again.";
   }
 }
+
   </script>
 </body>
 </html>
