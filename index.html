@@ -382,6 +382,59 @@ section p {
   opacity: 1 !important;
   text-shadow: none !important;
     }
+    .category h3,
+.category p,
+.step h3,
+.step p {
+  color: #17233f !important;
+  -webkit-text-fill-color: #17233f !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+    #about,
+#faq,
+#terms {
+  background: #111a2e;
+  color: #ffffff;
+  padding: 35px 20px;
+  margin: 25px auto;
+  max-width: 1000px;
+  border-radius: 14px;
+  line-height: 1.7;
+}
+
+#about h2,
+#faq h2,
+#terms h2,
+#faq h3,
+#terms h3 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+#about p,
+#faq p,
+#terms p {
+  color: #cbd5e1 !important;
+  -webkit-text-fill-color: #cbd5e1 !important;
+}
+
+.footer-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin: 25px 0;
+}
+
+.footer-links a {
+  color: #60a5fa;
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  text-decoration: underline;
+    }
   </style>
 </head>
 
@@ -515,11 +568,60 @@ section p {
     <a href="#home" class="primary-btn">Get Started</a>
   </section>
 
-  <footer>
-    <div class="logo">Skill<span>Connect</span></div>
-    <p>Your Skills. Your World. Your Opportunities.</p>
-    <p>© 2026 SkillConnect. All Rights Reserved.</p>
-  </footer>
+
+<footer class="site-footer">
+  <div class="logo">Skill<span>Connect</span></div>
+
+  <p>Your Skills. Your World. Your Opportunities.</p>
+
+  <div class="footer-links">
+    <a href="#about">About Us</a>
+    <a href="#faq">FAQ</a>
+    <a href="#terms">Terms &amp; Conditions</a>
+  </div>
+
+  <p>© 2026 SkillConnect. All Rights Reserved.</p>
+</footer>
+ <section id="about">
+  <h2>About SkillConnect</h2>
+  <p>SkillConnect is a global platform that connects people and businesses with skilled individuals. We help clients find the right talent and give service providers opportunities to showcase their skills and find work worldwide.</p>
+ </section> 
+  <section id="faq">
+  <h2>Frequently Asked Questions</h2>
+
+  <h3>What is SkillConnect?</h3>
+  <p>SkillConnect is a global marketplace connecting clients with skilled service providers.</p>
+
+  <h3>How do I find a service provider?</h3>
+  <p>Browse available skills and find someone who offers the service you need.</p>
+
+  <h3>Can I offer my skills?</h3>
+  <p>Yes. Create a service provider account and complete your profile.</p>
+
+  <h3>Is SkillConnect available worldwide?</h3>
+  <p>SkillConnect is designed for users around the world, subject to service availability.</p>
+  </section>
+  <section id="terms">
+  <h2>Terms & Conditions</h2>
+
+  <h3>1. Account Responsibility</h3>
+  <p>Users must provide accurate information and keep their account details secure.</p>
+
+  <h3>2. Acceptable Use</h3>
+  <p>Users must not engage in fraud, harassment, scams or illegal activities on SkillConnect.</p>
+
+  <h3>3. Services and Agreements</h3>
+  <p>Clients and service providers are responsible for agreeing on job requirements, deadlines and prices before work begins.</p>
+
+  <h3>4. Payments</h3>
+  <p>Payments must follow the payment methods and procedures officially supported by SkillConnect.</p>
+
+  <h3>5. Account Suspension</h3>
+  <p>SkillConnect may restrict accounts that violate its rules.</p>
+
+  <h3>6. Changes to These Terms</h3>
+  <p>These terms may be updated as the platform develops.</p>
+  </section>
 
   <script>
     function searchSkills() {
