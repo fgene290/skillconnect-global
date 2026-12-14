@@ -657,5 +657,66 @@ async function submitAuth() {
 }
 
   </script>
+  <div id="profileSetup" style="display:none; max-width:500px; margin:40px auto; padding:25px; background:#111a2e; border-radius:16px; color:white;">
+
+  <h2>Complete Your Profile</h2>
+  <p>Introduce yourself to the SkillConnect community.</p>
+
+  <input id="profileName" type="text" placeholder="Full name">
+
+  <input id="profileCountry" type="text" placeholder="Country">
+
+  <input id="profileSkills" type="text" placeholder="Your skills (e.g. Design, Writing)">
+
+  <textarea id="profileBio" placeholder="Tell us about yourself"></textarea>
+
+  <button onclick="saveProfile()">Save Profile</button>
+
+  <p id="profileMessage"></p>
+  </div>
+  
+<script>
+async function saveProfile() {
+  const message = document.getElementById("profileMessage");
+
+  const { data: { user }, error: sessionError } =
+    await supabaseClient.auth.getUser();
+
+  if (sessionError || !user) {
+    message.textContent = "Please log in first.";
+    return;
+  }
+
+  const fullName = document.getElementById("profileName").value.trim();
+  const country = document.getElementById("profileCountry").value.trim();
+  const skills = document.getElementById("profileSkills").value
+    .split(",")
+    .map(skill => skill.trim())
+    .filter(Boolean);
+  const bio = document.getElementById("profileBio").value.trim();
+
+  if (!fullName || !country) {
+    message.textContent = "Enter your name and country.";
+    return;
+  }
+
+  message.textContent = "Saving profile...";
+
+  const { error } = await supabaseClient
+    .from("profiles")
+    .upsert({
+      id: user.id,
+      full_name: fullName,
+      country: country,
+      skills: skills,
+      bio: bio
+    });
+
+  message.textContent = error
+    ? "Error: " + error.message
+    : "Profile saved successfully!";
+}
+</script>
+
 </body>
 </html>
