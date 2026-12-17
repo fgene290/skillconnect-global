@@ -632,23 +632,29 @@ section p {
 
     const installBtn = document.getElementById("installBtn");
 
-    window.addEventListener("beforeinstallprompt", (event) => {
-      event.preventDefault();
-      installPrompt = event;
-      installBtn.hidden = false;
-    });
+    const isNativeSkillConnectApp = /SkillConnectAndroid/i.test(navigator.userAgent);
 
-    installBtn.addEventListener("click", async () => {
-      if (!installPrompt) {
-        alert("Use your browser menu and choose Add to Home screen when available.");
-        return;
-      }
-
-      installPrompt.prompt();
-      await installPrompt.userChoice;
-      installPrompt = null;
+    if (isNativeSkillConnectApp) {
       installBtn.hidden = true;
-    });
+    } else {
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        installPrompt = event;
+        installBtn.hidden = false;
+      });
+
+      installBtn.addEventListener("click", async () => {
+        if (!installPrompt) {
+          alert("Use your browser menu and choose Add to Home screen when available.");
+          return;
+        }
+
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        installBtn.hidden = true;
+      });
+    }
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
