@@ -26,6 +26,9 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        settings.setUserAgentString(settings.getUserAgentString() + " SkillConnectAndroid");
+        webView.clearCache(true);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -41,7 +44,7 @@ public class MainActivity extends Activity {
                 return false;
             }
         });
-        if (savedInstanceState == null) webView.loadUrl("https://fgene290.github.io/skillconnect-global/");
+        if (savedInstanceState == null) webView.loadUrl("https://fgene290.github.io/skillconnect-global/?native=1&refresh=2");
         else webView.restoreState(savedInstanceState);
     }
 
