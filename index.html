@@ -554,6 +554,40 @@ section p {
   outline-offset: 3px;
 }
 
+
+/* SERVICE PROVIDER DIRECTORY */
+.provider-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+  text-align: left;
+}
+.provider-card {
+  background: #111a2e;
+  border: 1px solid #26334d;
+  border-radius: 14px;
+  padding: 20px;
+}
+.provider-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #263b62;
+  color: #fff;
+  font-size: 20px;
+  font-weight: bold;
+  margin-bottom: 12px;
+}
+.provider-card h3 { color: #f5f7ff !important; margin-bottom: 5px; }
+.provider-card p { color: #aebbd3 !important; font-size: 14px; margin-top: 7px; }
+.provider-status { grid-column: 1 / -1; color: #aebbd3; text-align: center; padding: 20px; }
+@media (max-width: 850px) { .provider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .provider-grid { grid-template-columns: 1fr; } }
+
 </style>
 </head>
 
@@ -682,6 +716,14 @@ section p {
         <p>Prepare visual content for your social media pages.</p>
         <span class="service-link">Explore service →</span>
       </a>
+    </div>
+  </section>
+
+  <section class="section" id="top-providers">
+    <h2>Discover Service Providers</h2>
+    <p class="section-intro">Explore people sharing their skills on SkillConnect.</p>
+    <div id="providerDirectory" class="provider-grid" aria-live="polite">
+      <p class="provider-status">Loading service providers...</p>
     </div>
   </section>
 
@@ -1332,5 +1374,57 @@ async function sendAIMessage() {
 }
 </script>
 
+
+async function loadServiceProviders() {
+  const directory = document.getElementById("providerDirectory");
+  if (!directory || !window.supabase || !supabaseClient) return;
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("full_name, country, skills, bio")
+    .eq("account_type", "provider")
+    .limit(6);
+
+  directory.innerHTML = "";
+  if (error) {
+    const status = document.createElement("p");
+    status.className = "provider-status";
+    status.textContent = "Provider profiles are not available to display yet.";
+    directory.appendChild(status);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    const status = document.createElement("p");
+    status.className = "provider-status";
+    status.textContent = "No public service-provider profiles yet. Be among the first to create a profile.";
+    directory.appendChild(status);
+    return;
+  }
+
+  data.forEach(profile => {
+    const card = document.createElement("article");
+    card.className = "provider-card";
+    const avatar = document.createElement("div");
+    avatar.className = "provider-avatar";
+    avatar.textContent = (profile.full_name || "S").trim().charAt(0).toUpperCase();
+    const name = document.createElement("h3");
+    name.textContent = profile.full_name || "SkillConnect Provider";
+    const country = document.createElement("p");
+    country.textContent = profile.country || "Location not provided";
+    const skills = document.createElement("p");
+    const skillList = Array.isArray(profile.skills) ? profile.skills : [];
+    skills.textContent = skillList.length ? "Skills: " + skillList.join(", ") : "Skills not listed yet";
+    card.append(avatar, name, country, skills);
+    if (profile.bio) {
+      const bio = document.createElement("p");
+      bio.textContent = profile.bio;
+      card.appendChild(bio);
+    }
+    directory.appendChild(card);
+  });
+}
+
+<script>window.addEventListener("load", loadServiceProviders);</script>
 </body>
 </html>
