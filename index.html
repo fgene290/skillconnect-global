@@ -442,33 +442,38 @@ section p {
   text-decoration: underline;
     }
   
-/* LANDSCAPE SKILL CARDS — full-width horizontal cards, one per row */
+/* HORIZONTAL SKILL CARDS — icon on the left, text on the right */
 .categories {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 2px;
+  gap: 12px;
 }
 .category {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   width: 100%;
-  min-height: 170px;
-  padding: 24px 18px;
-  text-align: center;
+  min-height: 105px;
+  padding: 18px 22px;
+  text-align: left;
+  gap: 18px;
 }
 .category .symbol {
-  width: auto;
-  flex: 0 0 auto;
-  margin: 0 0 10px;
+  width: 54px;
+  flex: 0 0 54px;
+  margin: 0;
   text-align: center;
+  font-size: 34px;
 }
 .category h3, .category p {
-  text-align: center;
+  text-align: left;
 }
-.category h3 { margin: 0 0 7px; }
+.category h3 { margin: 0 0 5px; }
 .category p { margin: 0; }
+@media (min-width: 851px) {
+  .categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 </style>
 </head>
 
