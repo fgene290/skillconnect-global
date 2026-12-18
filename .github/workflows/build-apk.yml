@@ -21,6 +21,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Install image tooling
+        run: python3 -m pip install --user pillow
       - name: Generate Android launcher icons from SkillConnect logo
         run: |
           python3 - <<'PY'
