@@ -442,6 +442,55 @@ section p {
   text-decoration: underline;
     }
   
+/* FEATURED SERVICES */
+.featured-services-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.featured-service {
+  display: block;
+  padding: 24px 18px;
+  background: #111a2e;
+  border: 1px solid #26334d;
+  border-radius: 14px;
+  text-align: left;
+  text-decoration: none;
+  transition: transform .2s ease, border-color .2s ease;
+}
+.featured-service:hover {
+  transform: translateY(-4px);
+  border-color: #3978ff;
+}
+.featured-service .service-icon {
+  font-size: 30px;
+  margin-bottom: 12px;
+}
+.featured-service h3 {
+  color: #f5f7ff !important;
+  margin-bottom: 7px;
+  font-size: 17px;
+}
+.featured-service p {
+  color: #aebbd3 !important;
+  font-size: 14px;
+}
+.featured-service .service-link {
+  display: inline-block;
+  color: #75a4ff;
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: bold;
+}
+@media (max-width: 850px) {
+  .featured-services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .featured-services-grid { grid-template-columns: 1fr; }
+}
+
 /* HORIZONTAL SKILL CARDS — icon on the left, text on the right */
 .categories {
   display: grid;
@@ -564,6 +613,43 @@ section p {
         <h3>Other Skills</h3>
         <p>Bring your unique skills to the world.</p>
       </div>
+    </div>
+  </section>
+
+  <section class="section" id="featured-services">
+    <h2>Featured Services</h2>
+    <p class="section-intro">
+      Explore popular creative services and find the right option for your project.
+    </p>
+
+    <div class="featured-services-grid">
+      <a class="featured-service" href="graphic-design.html">
+        <div class="service-icon">🎨</div>
+        <h3>Logo Design</h3>
+        <p>Create a distinctive visual identity for your business or brand.</p>
+        <span class="service-link">Explore service →</span>
+      </a>
+
+      <a class="featured-service" href="graphic-design.html">
+        <div class="service-icon">📄</div>
+        <h3>Flyer Design</h3>
+        <p>Promote your events, products and services with a clear design.</p>
+        <span class="service-link">Explore service →</span>
+      </a>
+
+      <a class="featured-service" href="graphic-design.html">
+        <div class="service-icon">📑</div>
+        <h3>Brochure Design</h3>
+        <p>Present your business, products or services professionally.</p>
+        <span class="service-link">Explore service →</span>
+      </a>
+
+      <a class="featured-service" href="graphic-design.html">
+        <div class="service-icon">📱</div>
+        <h3>Social Media Graphics</h3>
+        <p>Prepare visual content for your social media pages.</p>
+        <span class="service-link">Explore service →</span>
+      </a>
     </div>
   </section>
 
