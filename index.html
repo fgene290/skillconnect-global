@@ -767,7 +767,7 @@ section p {
         return;
       }
 
-      const words = term.split(/\\s+/).filter(Boolean);
+      const words = term.split(/\s+/).filter(Boolean);
       const matches = skillSearchItems.filter(item => {
         const searchable = (item.name + " " + item.detail + " " + item.terms).toLowerCase();
         return searchable.includes(term) || words.every(word => searchable.includes(word));
