@@ -523,6 +523,37 @@ section p {
 @media (min-width: 851px) {
   .categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* SKILL SEARCH RESULTS */
+.search-results {
+  display: none;
+  max-width: 650px;
+  margin: 10px auto 0;
+  padding: 8px;
+  background: #111a2e;
+  border: 1px solid #34415d;
+  border-radius: 10px;
+  text-align: left;
+}
+.search-result {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid #34415d;
+  background: transparent;
+  color: #f5f7ff;
+  text-align: left;
+  cursor: pointer;
+}
+.search-result:last-child { border-bottom: 0; }
+.search-result:hover { background: #1d2b49; }
+.search-result small { display: block; color: #aebbd3; margin-top: 3px; }
+.category.search-highlight, .featured-service.search-highlight {
+  outline: 3px solid #3978ff;
+  outline-offset: 3px;
+}
+
 </style>
 </head>
 
@@ -554,10 +585,11 @@ section p {
 
     <div class="search-box">
       <input type="search" id="skillSearch"
-        placeholder="Search skills or opportunities...">
-      <button class="primary-btn"
-        onclick="searchSkills()">Search</button>
+        placeholder="Search skills or services..." autocomplete="off"
+        aria-label="Search skills and services">
+      <button class="primary-btn" onclick="searchSkills()">Search</button>
     </div>
+    <div id="skillSearchResults" class="search-results" aria-live="polite"></div>
   </section>
 
   <section class="section" id="categories">
@@ -569,48 +601,48 @@ section p {
     <div class="categories">
     <div class="category" onclick="window.location.href='graphic-design.html'">
   <div class="symbol">🎨</div>
-  <h3>Graphic Design</h3>
+  <h3 id="skill-graphic-design">Graphic Design</h3>
   <p>Logos, branding and creative designs.</p>
     </div>
       <div class="category">
         <div class="symbol">💻</div>
-        <h3>Web Development</h3>
+        <h3 id="skill-web-development">Web Development</h3>
         <p>Websites and digital solutions.</p>
       </div>
 
       <div class="category">
         <div class="symbol">🎬</div>
-        <h3>Video Editing</h3>
+        <h3 id="skill-video-editing">Video Editing</h3>
         <p>Professional video content.</p>
       </div>
 
       <div class="category">
         <div class="symbol">✍️</div>
-        <h3>Writing</h3>
+        <h3 id="skill-writing">Writing</h3>
         <p>Articles, content and copywriting.</p>
       </div>
 
       <div class="category">
         <div class="symbol">📊</div>
-        <h3>Data Entry</h3>
+        <h3 id="skill-data-entry">Data Entry</h3>
         <p>Organizing and managing information.</p>
       </div>
 
       <div class="category">
         <div class="symbol">📱</div>
-        <h3>Digital Marketing</h3>
+        <h3 id="skill-digital-marketing">Digital Marketing</h3>
         <p>Social media and online promotion.</p>
       </div>
 
       <div class="category">
         <div class="symbol">🧑‍💼</div>
-        <h3>Virtual Assistance</h3>
+        <h3 id="skill-virtual-assistance">Virtual Assistance</h3>
         <p>Remote administrative support.</p>
       </div>
 
       <div class="category">
         <div class="symbol">🌍</div>
-        <h3>Other Skills</h3>
+        <h3 id="skill-other-skills">Other Skills</h3>
         <p>Bring your unique skills to the world.</p>
       </div>
     </div>
@@ -625,28 +657,28 @@ section p {
     <div class="featured-services-grid">
       <a class="featured-service" href="graphic-design.html">
         <div class="service-icon">🎨</div>
-        <h3>Logo Design</h3>
+        <h3 id="service-logo-design">Logo Design</h3>
         <p>Create a distinctive visual identity for your business or brand.</p>
         <span class="service-link">Explore service →</span>
       </a>
 
       <a class="featured-service" href="graphic-design.html">
         <div class="service-icon">📄</div>
-        <h3>Flyer Design</h3>
+        <h3 id="service-flyer-design">Flyer Design</h3>
         <p>Promote your events, products and services with a clear design.</p>
         <span class="service-link">Explore service →</span>
       </a>
 
       <a class="featured-service" href="graphic-design.html">
         <div class="service-icon">📑</div>
-        <h3>Brochure Design</h3>
+        <h3 id="service-brochure-design">Brochure Design</h3>
         <p>Present your business, products or services professionally.</p>
         <span class="service-link">Explore service →</span>
       </a>
 
       <a class="featured-service" href="graphic-design.html">
         <div class="service-icon">📱</div>
-        <h3>Social Media Graphics</h3>
+        <h3 id="service-social-graphics">Social Media Graphics</h3>
         <p>Prepare visual content for your social media pages.</p>
         <span class="service-link">Explore service →</span>
       </a>
@@ -708,16 +740,73 @@ section p {
 </footer>
 
   <script>
+    const skillSearchItems = [
+      { name: "Graphic Design", detail: "Logos, branding and creative designs", target: "skill-graphic-design", terms: "graphic design graphics logo logos flyer flyers brochure brochures poster posters business cards social media graphics brand identity invitation banner certificate" },
+      { name: "Web Development", detail: "Websites and digital solutions", target: "skill-web-development", terms: "web development website websites frontend backend html css javascript programming coding web app" },
+      { name: "Video Editing", detail: "Professional video content", target: "skill-video-editing", terms: "video editing videos reels shorts youtube tiktok transitions motion graphics" },
+      { name: "Writing", detail: "Articles, content and copywriting", target: "skill-writing", terms: "writing writer article blog content copywriting proofreading editing script" },
+      { name: "Data Entry", detail: "Organizing and managing information", target: "skill-data-entry", terms: "data entry typing spreadsheet excel data collection transcription" },
+      { name: "Digital Marketing", detail: "Social media and online promotion", target: "skill-digital-marketing", terms: "digital marketing social media seo advertising promotion campaign email marketing" },
+      { name: "Virtual Assistance", detail: "Remote administrative support", target: "skill-virtual-assistance", terms: "virtual assistant admin administration scheduling customer support research" },
+      { name: "Other Skills", detail: "Bring your unique skills to the world", target: "skill-other", terms: "other skills translation photography tutoring consulting" },
+      { name: "Logo Design", detail: "Featured graphic design service", target: "service-logo-design", terms: "logo design brand mark identity" },
+      { name: "Flyer Design", detail: "Featured graphic design service", target: "service-flyer-design", terms: "flyer design poster promotion" },
+      { name: "Brochure Design", detail: "Featured graphic design service", target: "service-brochure-design", terms: "brochure design leaflet" },
+      { name: "Social Media Graphics", detail: "Featured graphic design service", target: "service-social-graphics", terms: "social media graphics posts instagram facebook" }
+    ];
+
     function searchSkills() {
-      const term = document.getElementById("skillSearch").value.trim();
+      const input = document.getElementById("skillSearch");
+      const results = document.getElementById("skillSearchResults");
+      const term = input.value.trim().toLowerCase();
+      document.querySelectorAll(".search-highlight").forEach(el => el.classList.remove("search-highlight"));
 
       if (!term) {
-        alert("Please enter a skill or opportunity to search.");
+        results.style.display = "block";
+        results.innerHTML = '<div class="search-result">Type a skill or service to search.</div>';
         return;
       }
 
-      alert("Opportunity search will be connected when the marketplace is built.");
+      const words = term.split(/\\s+/).filter(Boolean);
+      const matches = skillSearchItems.filter(item => {
+        const searchable = (item.name + " " + item.detail + " " + item.terms).toLowerCase();
+        return searchable.includes(term) || words.every(word => searchable.includes(word));
+      });
+
+      results.innerHTML = "";
+      results.style.display = "block";
+
+      if (!matches.length) {
+        results.innerHTML = '<div class="search-result">No matching skills found. Try another keyword.</div>';
+        return;
+      }
+
+      matches.forEach(item => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "search-result";
+        button.innerHTML = "";
+        const name = document.createElement("strong");
+        name.textContent = item.name;
+        const detail = document.createElement("small");
+        detail.textContent = item.detail;
+        button.append(name, detail);
+        button.addEventListener("click", () => {
+          const target = document.getElementById(item.target);
+          if (!target) return;
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          target.classList.add("search-highlight");
+          results.style.display = "none";
+        });
+        results.appendChild(button);
+      });
     }
+
+    document.getElementById("skillSearch").addEventListener("input", searchSkills);
+    document.getElementById("skillSearch").addEventListener("keydown", event => {
+      if (event.key === "Enter") searchSkills();
+      if (event.key === "Escape") document.getElementById("skillSearchResults").style.display = "none";
+    });
 
     let installPrompt;
 
