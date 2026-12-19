@@ -67,9 +67,14 @@ app.get("/health", async (_req, res) => {
 app.post("/api/auth/register", async (req, res) => {
   const email = String(req.body.email || "").trim().toLowerCase();
   const password = String(req.body.password || "");
+  const fullName = String(req.body.fullName || "").trim();
+  const country = String(req.body.country || "").trim();
   const accountType = req.body.accountType === "provider" ? "provider" : "client";
   if (!/^\S+@\S+\.\S+$/.test(email) || password.length < 10) {
     return res.status(400).json({ error: "Enter a valid email and a password of at least 10 characters." });
+  }
+  if (fullName.length < 2 || fullName.length > 100 || country.length < 2 || country.length > 80) {
+    return res.status(400).json({ error: "Enter a valid full name and country." });
   }
   try {
     const passwordHash = await bcrypt.hash(password, 12);
@@ -81,10 +86,13 @@ app.post("/api/auth/register", async (req, res) => {
         [email, passwordHash]
       );
       const user = created.rows[0];
-      await client.query("INSERT INTO profiles(id,account_type) VALUES($1,$2)", [user.id, accountType]);
+      await client.query(
+        "INSERT INTO profiles(id,full_name,country,account_type) VALUES($1,$2,$3,$4)",
+        [user.id, fullName, country, accountType]
+      );
       await client.query("COMMIT");
       res.cookie(COOKIE_NAME, makeToken(user), cookieOptions);
-      res.status(201).json({ user: { id: user.id, email: user.email, role: user.role }, profile: { account_type: accountType } });
+      res.status(201).json({ user: { id: user.id, email: user.email, role: user.role }, profile: { full_name: fullName, country, account_type: accountType } });
     } catch (error) {
       await client.query("ROLLBACK");
       if (error.code === "23505") return res.status(409).json({ error: "An account with this email already exists." });
