@@ -841,25 +841,37 @@ nav{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.8vw,
 
 
 <style id="skillconnect-colorful-navigation">
-header{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content max-content;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap}
-.main-navigation{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:nowrap;min-width:0}
-.main-navigation a{padding:9px 10px;font-size:12px;white-space:nowrap}
-.auth-buttons{flex-wrap:nowrap;white-space:nowrap}
-.install-btn{white-space:nowrap;padding:10px 12px}
-.main-navigation a{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:12px;color:#fff!important;font-size:13px;font-weight:750;letter-spacing:.1px;text-decoration:none;border:1px solid #ffffff24;box-shadow:0 5px 15px #0002;transition:transform .2s,filter .2s,box-shadow .2s}
+header{display:grid;grid-template-columns:minmax(180px,1fr) max-content max-content;grid-template-rows:auto auto;align-items:center;gap:14px 18px;padding:16px 5%}
+.logo-brand{grid-column:1;grid-row:1}
+.main-navigation{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;min-width:0;padding-top:12px;border-top:1px solid #ffffff20}
+.main-navigation a{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:12px;color:#fff!important;font-size:13px;font-weight:750;letter-spacing:.1px;text-decoration:none;border:1px solid #ffffff24;white-space:nowrap;box-shadow:0 5px 15px #0002;transition:transform .2s,filter .2s,box-shadow .2s}
 .main-navigation a:hover{transform:translateY(-3px);filter:brightness(1.13);box-shadow:0 9px 22px #0004}
 .main-navigation .nav-home{background:linear-gradient(135deg,#087eeb,#25b9e8)}
 .main-navigation .nav-explore{background:linear-gradient(135deg,#087f65,#25c99a)}
 .main-navigation .nav-how{background:linear-gradient(135deg,#7138cf,#a56af5)}
 .main-navigation .nav-join{background:linear-gradient(135deg,#c43d85,#f16aa9)}
 .main-navigation .nav-dashboard{background:linear-gradient(135deg,#bd650d,#f5a623)}
-.auth-buttons{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0}
+.install-btn{grid-column:2;grid-row:1;white-space:nowrap;padding:10px 14px}
+.auth-buttons{grid-column:3;grid-row:1;display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:nowrap;white-space:nowrap;margin:0}
 .auth-buttons button{padding:10px 16px;border:0;border-radius:11px;color:#fff;font-weight:800;cursor:pointer;transition:transform .2s,filter .2s}
 .auth-buttons button:first-child{background:linear-gradient(135deg,#34415e,#657493);border:1px solid #ffffff35}
 .auth-buttons button:last-child{background:linear-gradient(135deg,#e34b36,#ff8a3d)}
 .auth-buttons button:hover{transform:translateY(-2px);filter:brightness(1.1)}
-@media(max-width:1100px){header{display:flex;justify-content:center;flex-wrap:wrap}.main-navigation{order:3;width:100%;flex-wrap:wrap}.auth-buttons{justify-content:center;flex-wrap:wrap}.install-btn{order:2}}
-@media(max-width:600px){.main-navigation{gap:7px}.main-navigation a{padding:9px 11px;font-size:12px}.auth-buttons{gap:8px}.auth-buttons button{padding:9px 13px}}
+@media(max-width:760px){
+ header{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;padding:14px 4%}
+ .logo-brand{margin-right:auto}
+ .install-btn{order:2}
+ .auth-buttons{order:3;justify-content:center;flex-wrap:wrap}
+ .main-navigation{order:4;width:100%;justify-content:center;gap:8px;padding-top:12px}
+ .main-navigation a{padding:9px 12px;font-size:12px}
+}
+@media(max-width:420px){
+ .logo-wordmark{font-size:20px}
+ .main-navigation{gap:7px}
+ .main-navigation a{padding:8px 10px;font-size:11px}
+ .auth-buttons{gap:7px}
+ .auth-buttons button{padding:9px 12px}
+}
 </style>
 
 
