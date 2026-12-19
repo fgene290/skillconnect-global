@@ -68,7 +68,7 @@ app.post("/api/auth/register", async (req, res) => {
   const email = String(req.body.email || "").trim().toLowerCase();
   const password = String(req.body.password || "");
   const accountType = req.body.accountType === "provider" ? "provider" : "client";
-  if (!/^\\S+@\\S+\\.\\S+$/.test(email) || password.length < 10) {
+  if (!/^\S+@\S+\.\S+$/.test(email) || password.length < 10) {
     return res.status(400).json({ error: "Enter a valid email and a password of at least 10 characters." });
   }
   try {
