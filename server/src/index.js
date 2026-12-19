@@ -148,6 +148,13 @@ app.put("/api/profile", requireAuth, async (req, res) => {
   res.json({ profile: result.rows[0] });
 });
 
+app.get("/api/providers", async (_req, res) => {
+  const result = await pool.query(
+    "SELECT p.full_name,p.country,p.skills,p.bio,p.portfolio_url,p.avatar_url FROM profiles p WHERE p.account_type='provider' AND (trim(p.full_name) <> '' OR cardinality(p.skills) > 0 OR trim(p.bio) <> '') ORDER BY p.updated_at DESC LIMIT 24"
+  );
+  res.json({ providers: result.rows });
+});
+
 app.get("/api/services", async (_req, res) => {
   const result = await pool.query(
     "SELECT s.id,s.provider_id,s.title,s.category,s.description,s.price,s.currency,s.delivery_days,p.full_name AS provider_name,p.country AS provider_country FROM services s LEFT JOIN profiles p ON p.id=s.provider_id WHERE s.is_active=true ORDER BY s.created_at DESC LIMIT 100"
