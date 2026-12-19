@@ -791,6 +791,45 @@ nav{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.8vw,
 </style>
 
 </style>
+
+<style id="how-works-vibrant-cards">
+/* VIBRANT STEP CARDS */
+#how .steps{gap:20px}
+#how .step{
+  position:relative;
+  overflow:hidden;
+  min-height:190px;
+  padding:28px 22px;
+  text-align:left;
+  border:1px solid transparent;
+  border-radius:20px;
+  box-shadow:0 14px 34px #0004;
+  transition:transform .22s ease,box-shadow .22s ease;
+}
+#how .step:hover{transform:translateY(-7px);box-shadow:0 20px 42px #0006}
+#how .step::before{
+  content:"";
+  display:block;
+  width:42px;height:5px;
+  border-radius:10px;
+  margin-bottom:19px;
+  background:currentColor;
+}
+#how .step h3{font-size:18px;line-height:1.4;margin-bottom:10px}
+#how .step p{font-size:14px;line-height:1.7}
+#how .step:nth-child(1){background:linear-gradient(145deg,#123e55,#14223d 78%);border-color:#27d7e866;color:#27d7e8}
+#how .step:nth-child(2){background:linear-gradient(145deg,#35205f,#19213e 78%);border-color:#a78bfa77;color:#b69aff}
+#how .step:nth-child(3){background:linear-gradient(145deg,#542344,#241b3b 78%);border-color:#f05ca877;color:#ff83bb}
+#how .step:nth-child(4){background:linear-gradient(145deg,#56351b,#24213b 78%);border-color:#ffb54788;color:#ffbf66}
+#how .step h3{color:#fff!important;-webkit-text-fill-color:#fff!important}
+#how .step p{color:#d5def0!important;-webkit-text-fill-color:#d5def0!important}
+@media(max-width:600px){
+  #how .steps{gap:12px}
+  #how .step{min-height:165px;padding:20px 15px}
+  #how .step h3{font-size:16px}
+}
+</style>
+
 </head>
 
 <body>
