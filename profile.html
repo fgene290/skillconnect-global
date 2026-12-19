@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080d1c">
+<title>Public Profile | SkillConnect</title>
+<style>
+:root{--bg:#080d1c;--panel:#111a31;--line:#293754;--text:#f7f8ff;--muted:#aebbd5;--cyan:#27d7e8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#19244b 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.6 Arial,sans-serif}a{color:var(--cyan);text-decoration:none}.top{padding:17px 5%;border-bottom:1px solid var(--line);background:#080d1cef}.brand{font-size:22px;font-weight:900;color:white}.brand span{color:var(--cyan)}main{max-width:1000px;margin:35px auto;padding:0 20px 70px}.panel,.project{background:linear-gradient(145deg,var(--panel),#0e172b);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px}.hero{display:flex;align-items:center;gap:22px;flex-wrap:wrap}.avatar{width:116px;height:116px;border-radius:50%;object-fit:cover;background:#26395c;border:3px solid #27d7e8}.initial{display:grid;place-items:center;font-size:42px;font-weight:800}.muted{color:var(--muted)}.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:6px 11px;border-radius:30px;background:#26395c;color:#dffaff;font-size:13px}.portfolio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.project{margin:0;padding:14px}.project img{width:100%;height:175px;object-fit:cover;border-radius:11px}.project h3{margin:12px 0 4px}.empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}.error{color:#ffc2c2}@media(max-width:520px){main{margin:20px auto}.panel{padding:17px}.avatar{width:88px;height:88px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html">Skill<span>Connect</span></a></header>
+<main>
+<div id="profileRoot" class="empty">Loading public profile…</div>
+</main>
+<script>
+const API="https://skillconnect-global.onrender.com";
+const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
+async function load(){const id=new URLSearchParams(location.search).get("id");const root=document.getElementById("profileRoot");if(!id){root.textContent="No profile was selected.";return}try{const response=await fetch(API+"/api/providers/"+encodeURIComponent(id));const data=await response.json();if(!response.ok)throw new Error(data.error||"Profile unavailable.");const p=data.profile;const avatar=p.avatar_url&&/^https:\/\//i.test(p.avatar_url)?'<img class="avatar" src="'+esc(p.avatar_url)+'" alt="'+esc(p.full_name||"Provider")+' profile photo">':'<div class="avatar initial">'+esc((p.full_name||"S").trim().charAt(0).toUpperCase())+'</div>';const skills=(p.skills||[]).map(s=>'<span class="chip">'+esc(s)+'</span>').join("");const projects=data.portfolio||[];root.className="";root.innerHTML='<section class="panel"><div class="hero">'+avatar+'<div><h1>'+esc(p.full_name||"SkillConnect Provider")+'</h1><p class="muted">'+esc(p.country||"Location not provided")+'</p><p class="muted">Service Provider</p></div></div><h2>About</h2><p>'+esc(p.bio||"This provider has not added an introduction yet.")+'</p><h2>Skills</h2><div class="chips">'+(skills||'<span class="muted">No skills listed yet.</span>')+'</div>'+(p.portfolio_url&&/^https:\/\//i.test(p.portfolio_url)?'<p><a href="'+esc(p.portfolio_url)+'" target="_blank" rel="noopener noreferrer">Visit portfolio website ↗</a></p>':"")+'</section><section class="panel"><h2>Portfolio projects</h2><div class="portfolio">'+(projects.length?projects.map(x=>'<article class="project">'+(x.image_url&&/^https:\/\//i.test(x.image_url)?'<img src="'+esc(x.image_url)+'" alt="'+esc(x.title)+'" loading="lazy">':"")+'<h3>'+esc(x.title)+'</h3><p class="muted">'+esc(x.description)+'</p>'+(x.project_url&&/^https:\/\//i.test(x.project_url)?'<a href="'+esc(x.project_url)+'" target="_blank" rel="noopener noreferrer">View project ↗</a>':"")+'</article>').join(""):'<div class="empty">No portfolio projects have been added yet.</div>')+'</div></section>';}catch(error){root.className="empty error";root.textContent=error.message}}load();
+</script>
+</body>
+</html>
