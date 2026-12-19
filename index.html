@@ -1673,54 +1673,62 @@ async function sendAIMessage() {
 <script>
 async function loadServiceProviders() {
   const directory = document.getElementById("providerDirectory");
-  if (!directory || !window.supabase || !supabaseClient) return;
+  if (!directory) return;
 
-  const { data, error } = await supabaseClient
-    .from("profiles")
-    .select("full_name, country, skills, bio")
-    .eq("account_type", "provider")
-    .limit(6);
+  directory.innerHTML = '<p class="provider-status">Loading service providers...</p>';
+  try {
+    const response = await fetch("https://skillconnect-global.onrender.com/api/providers");
+    if (!response.ok) throw new Error("Provider directory request failed");
+    const payload = await response.json();
+    const providers = payload.providers || [];
+    directory.innerHTML = "";
 
-  directory.innerHTML = "";
-  if (error) {
-    const status = document.createElement("p");
-    status.className = "provider-status";
-    status.textContent = "Provider profiles are not available to display yet.";
-    directory.appendChild(status);
-    return;
-  }
-
-  if (!data || data.length === 0) {
-    const status = document.createElement("p");
-    status.className = "provider-status";
-    status.textContent = "No public service-provider profiles yet. Be among the first to create a profile.";
-    directory.appendChild(status);
-    return;
-  }
-
-  data.forEach(profile => {
-    const card = document.createElement("article");
-    card.className = "provider-card";
-    const avatar = document.createElement("div");
-    avatar.className = "provider-avatar";
-    avatar.textContent = (profile.full_name || "S").trim().charAt(0).toUpperCase();
-    const name = document.createElement("h3");
-    name.textContent = profile.full_name || "SkillConnect Provider";
-    const country = document.createElement("p");
-    country.textContent = profile.country || "Location not provided";
-    const skills = document.createElement("p");
-    const skillList = Array.isArray(profile.skills) ? profile.skills : [];
-    skills.textContent = skillList.length ? "Skills: " + skillList.join(", ") : "Skills not listed yet";
-    card.append(avatar, name, country, skills);
-    if (profile.bio) {
-      const bio = document.createElement("p");
-      bio.textContent = profile.bio;
-      card.appendChild(bio);
+    if (!providers.length) {
+      const status = document.createElement("p");
+      status.className = "provider-status";
+      status.textContent = "No service providers have published a profile yet. Create a provider account and complete your profile to appear here.";
+      directory.appendChild(status);
+      return;
     }
-    directory.appendChild(card);
-  });
-}
 
+    providers.forEach(profile => {
+      const card = document.createElement("article");
+      card.className = "provider-card";
+      const avatar = document.createElement("div");
+      avatar.className = "provider-avatar";
+      avatar.textContent = (profile.full_name || "S").trim().charAt(0).toUpperCase();
+      const name = document.createElement("h3");
+      name.textContent = profile.full_name || "SkillConnect Provider";
+      const country = document.createElement("p");
+      country.textContent = profile.country || "Location not provided";
+      const skills = document.createElement("p");
+      const skillList = Array.isArray(profile.skills) ? profile.skills : [];
+      skills.textContent = skillList.length ? "Skills: " + skillList.join(", ") : "Skills not listed yet";
+      card.append(avatar, name, country, skills);
+      if (profile.bio) {
+        const bio = document.createElement("p");
+        bio.textContent = profile.bio;
+        card.appendChild(bio);
+      }
+      if (profile.portfolio_url) {
+        try {
+          const url = new URL(profile.portfolio_url);
+          if (url.protocol === "https:" || url.protocol === "http:") {
+            const portfolio = document.createElement("a");
+            portfolio.href = url.href;
+            portfolio.target = "_blank";
+            portfolio.rel = "noopener noreferrer";
+            portfolio.textContent = "View portfolio";
+            card.appendChild(portfolio);
+          }
+        } catch (_) {}
+      }
+      directory.appendChild(card);
+    });
+  } catch (error) {
+    directory.innerHTML = '<p class="provider-status">We could not load provider profiles right now. Please refresh and try again.</p>';
+  }
+}
 </script>
 <script>window.addEventListener("load", loadServiceProviders);</script>
 </body>
