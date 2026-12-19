@@ -139,7 +139,7 @@ app.post("/api/auth/logout", (_req, res) => {
 
 app.get("/api/auth/me", requireAuth, async (req, res) => {
   const result = await pool.query(
-    "SELECT u.id,u.email,u.role,p.full_name,p.country,p.skills,p.bio,p.account_type,p.portfolio_url,p.avatar_url FROM users u LEFT JOIN profiles p ON p.id=u.id WHERE u.id=$1",
+    "SELECT u.id,u.email,u.role,p.full_name,p.country,p.skills,p.bio,p.account_type,p.portfolio_url,CASE WHEN p.avatar_data IS NOT NULL THEN '/api/media/avatar/'||p.id::text ELSE p.avatar_url END AS avatar_url FROM users u LEFT JOIN profiles p ON p.id=u.id WHERE u.id=$1",
     [req.auth.sub]
   );
   if (!result.rows[0]) return res.status(404).json({ error: "Account not found." });
