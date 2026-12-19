@@ -1947,7 +1947,7 @@ async function loadServiceProviders() {
       card.className = "provider-card";
       const avatar = profile.avatar_url && /^https:\/\//i.test(profile.avatar_url) ? document.createElement("img") : document.createElement("div");
       avatar.className = "provider-avatar";
-      if (avatar.tagName === "IMG") { avatar.src = profile.avatar_url; avatar.alt = (profile.full_name || "Provider") + " profile photo"; avatar.loading = "lazy"; avatar.style.objectFit = "cover"; }
+      if (avatar.tagName === "IMG") { avatar.src = profile.avatar_url.startsWith("http") ? profile.avatar_url : "https://skillconnect-global.onrender.com" + profile.avatar_url; avatar.alt = (profile.full_name || "Provider") + " profile photo"; avatar.loading = "lazy"; avatar.style.objectFit = "cover"; }
       else avatar.textContent = (profile.full_name || "S").trim().charAt(0).toUpperCase();
       const name = document.createElement("h3");
       name.textContent = profile.full_name || "SkillConnect Provider";
