@@ -7,6 +7,7 @@ const jwt = require("jsonwebtoken");
 const { Pool } = require("pg");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 
 const app = express();
 const PORT = process.env.PORT || 10000;
@@ -27,7 +28,7 @@ app.use(cors({
   origin: [FRONTEND_ORIGIN, "http://localhost:3000", "http://127.0.0.1:5500"],
   credentials: true
 }));
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "1mb", verify: (req, _res, buf) => { req.rawBody = Buffer.from(buf); } }));
 app.use(cookieParser());
 
 const COOKIE_NAME = "skillconnect_session";
@@ -260,6 +261,143 @@ app.post("/api/orders", requireAuth, async (req, res) => {
     console.error("Create order error:", error);
     res.status(500).json({ error: "Unable to place this order." });
   }
+});
+
+
+function amountInSubunits(amount) {
+  const value = String(amount);
+  if (!/^\d+(\.\d{1,2})?$/.test(value)) throw new Error("Invalid payment amount.");
+  const parts = value.split(".");
+  return Number(parts[0]) * 100 + Number(((parts[1] || "") + "00").slice(0, 2));
+}
+const PAYSTACK_CURRENCIES = new Set(["GHS", "NGN", "USD", "KES", "ZAR"]);
+
+app.post("/api/payments/initialize", requireAuth, async (req, res) => {
+  const orderId = String(req.body.order_id || "");
+  if (!/^[0-9a-f-]{36}$/i.test(orderId)) return res.status(400).json({ error: "Choose a valid order." });
+  if (!process.env.PAYSTACK_SECRET_KEY) return res.status(503).json({ error: "Paystack is not configured yet." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query(
+      "SELECT o.*,u.email FROM orders o JOIN users u ON u.id=o.client_id WHERE o.id=$1 AND o.client_id=$2 FOR UPDATE OF o",
+      [orderId, req.auth.sub]
+    );
+    const order = found.rows[0];
+    if (!order) { await client.query("ROLLBACK"); return res.status(404).json({ error: "Order not found for this account." }); }
+    if (order.status === "cancelled" || order.status === "completed") {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "This order is no longer eligible for payment." });
+    }
+    const currency = String(order.currency || "").toUpperCase();
+    if (!PAYSTACK_CURRENCIES.has(currency)) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Paystack does not support " + currency + " for this checkout. Set the service price in GHS, NGN, USD, KES or ZAR." });
+    }
+    const amount = amountInSubunits(order.amount);
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "This order has an invalid payment amount." });
+    }
+    const prior = await client.query("SELECT status FROM payments WHERE order_id=$1", [orderId]);
+    if (prior.rows[0] && prior.rows[0].status === "paid") {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This order has already been paid." });
+    }
+    const reference = "SC-" + crypto.randomBytes(16).toString("hex");
+    const response = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + process.env.PAYSTACK_SECRET_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: order.email, amount, currency, reference,
+        callback_url: "https://fgene290.github.io/skillconnect-global/dashboard.html",
+        metadata: { order_id: order.id, platform: "SkillConnect" },
+        channels: ["card", "mobile_money", "bank", "bank_transfer", "ussd"]
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.status || !result.data || !result.data.authorization_url) {
+      await client.query("ROLLBACK");
+      console.error("Paystack initialize error:", result);
+      return res.status(502).json({ error: result.message || "Paystack could not start checkout. Check your test integration settings." });
+    }
+    await client.query(
+      "INSERT INTO payments(order_id,payer_id,provider_id,amount,currency,status,gateway,gateway_reference,checkout_url) VALUES($1,$2,$3,$4,$5,'processing','paystack',$6,$7) ON CONFLICT(order_id) DO UPDATE SET payer_id=EXCLUDED.payer_id,provider_id=EXCLUDED.provider_id,amount=EXCLUDED.amount,currency=EXCLUDED.currency,status='processing',gateway='paystack',gateway_reference=EXCLUDED.gateway_reference,checkout_url=EXCLUDED.checkout_url,updated_at=now()",
+      [order.id, order.client_id, order.provider_id, order.amount, currency, reference, result.data.authorization_url]
+    );
+    await client.query("COMMIT");
+    res.json({ authorization_url: result.data.authorization_url, reference });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Paystack initialize error:", error);
+    res.status(500).json({ error: "Unable to start payment. Please try again." });
+  } finally { client.release(); }
+});
+
+app.post("/api/payments/verify", requireAuth, async (req, res) => {
+  const reference = String(req.body.reference || "");
+  if (!/^[A-Za-z0-9.=\\-]{5,100}$/.test(reference)) return res.status(400).json({ error: "Invalid payment reference." });
+  try {
+    const found = await pool.query("SELECT * FROM payments WHERE gateway='paystack' AND gateway_reference=$1 AND payer_id=$2", [reference, req.auth.sub]);
+    const payment = found.rows[0];
+    if (!payment) return res.status(404).json({ error: "Payment record not found." });
+    if (payment.status === "paid") return res.json({ success: true, status: "paid", message: "Payment already confirmed." });
+    const response = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
+      headers: { Authorization: "Bearer " + process.env.PAYSTACK_SECRET_KEY }
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.status || !result.data) return res.status(502).json({ error: "Could not verify this payment with Paystack yet." });
+    const transaction = result.data;
+    const expectedAmount = amountInSubunits(payment.amount);
+    if (transaction.reference !== reference || String(transaction.currency).toUpperCase() !== String(payment.currency).toUpperCase() || Number(transaction.amount) !== expectedAmount) {
+      console.error("Paystack verification mismatch:", reference);
+      return res.status(409).json({ error: "Payment details did not match the order. Please contact support." });
+    }
+    if (transaction.status !== "success") return res.status(409).json({ error: "Payment is not confirmed yet. Current status: " + String(transaction.status || "pending") + "." });
+    await pool.query("UPDATE payments SET status='paid',updated_at=now() WHERE id=$1 AND status<>'paid'", [payment.id]);
+    res.json({ success: true, status: "paid", message: "Payment confirmed successfully." });
+  } catch (error) {
+    console.error("Paystack verification error:", error);
+    res.status(500).json({ error: "Unable to verify payment right now." });
+  }
+});
+
+app.get("/api/payments", requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query("SELECT id,order_id,payer_id,provider_id,amount,currency,status,gateway,gateway_reference,created_at,updated_at FROM payments WHERE payer_id=$1 OR provider_id=$1 ORDER BY created_at DESC LIMIT 100", [req.auth.sub]);
+    res.json({ payments: result.rows });
+  } catch (error) {
+    console.error("Load payments error:", error);
+    res.status(500).json({ error: "Unable to load payment records." });
+  }
+});
+
+app.post("/api/payments/paystack-webhook", async (req, res) => {
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const signature = String(req.headers["x-paystack-signature"] || "");
+  if (!secret || !req.rawBody || !/^[0-9a-f]{128}$/i.test(signature)) return res.sendStatus(401);
+  const expected = crypto.createHmac("sha512", secret).update(req.rawBody).digest();
+  const supplied = Buffer.from(signature, "hex");
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) return res.sendStatus(401);
+  const event = req.body || {};
+  if (event.event === "charge.success" && event.data && event.data.reference) {
+    try {
+      const reference = String(event.data.reference);
+      const found = await pool.query("SELECT * FROM payments WHERE gateway='paystack' AND gateway_reference=$1", [reference]);
+      const payment = found.rows[0];
+      if (payment && Number(event.data.amount) === amountInSubunits(payment.amount) && String(event.data.currency).toUpperCase() === String(payment.currency).toUpperCase()) {
+        const verifyResponse = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: "Bearer " + secret } });
+        const verified = await verifyResponse.json().catch(() => ({}));
+        if (verifyResponse.ok && verified.status && verified.data && verified.data.status === "success" && Number(verified.data.amount) === amountInSubunits(payment.amount) && String(verified.data.currency).toUpperCase() === String(payment.currency).toUpperCase()) {
+          await pool.query("UPDATE payments SET status='paid',updated_at=now() WHERE id=$1 AND status<>'paid'", [payment.id]);
+        }
+      }
+    } catch (error) {
+      console.error("Paystack webhook processing error:", error);
+      return res.sendStatus(500);
+    }
+  }
+  res.sendStatus(200);
 });
 
 app.get("/api/orders/:id/tracking", requireAuth, async (req, res) => {
