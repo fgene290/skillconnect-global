@@ -23,7 +23,7 @@ const pool = new Pool({
 });
 
 app.set("trust proxy", 1);
-app.use(helmet());
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(cors({
   origin: [FRONTEND_ORIGIN, "http://localhost:3000", "http://127.0.0.1:5500"],
   credentials: true
