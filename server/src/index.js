@@ -45,7 +45,9 @@ function makeToken(user) {
 }
 
 function requireAuth(req, res, next) {
-  const token = req.cookies[COOKIE_NAME];
+  const authorization = String(req.headers.authorization || "");
+  const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
+  const token = bearer ? bearer[1] : req.cookies[COOKIE_NAME];
   if (!token) return res.status(401).json({ error: "Please sign in." });
   try {
     req.auth = jwt.verify(token, JWT_SECRET);
@@ -93,7 +95,7 @@ app.post("/api/auth/register", async (req, res) => {
       );
       await client.query("COMMIT");
       res.cookie(COOKIE_NAME, makeToken(user), cookieOptions);
-      res.status(201).json({ user: { id: user.id, email: user.email, role: user.role }, profile: { full_name: fullName, country, account_type: accountType } });
+      res.status(201).json({ user: { id: user.id, email: user.email, role: user.role }, profile: { full_name: fullName, country, account_type: accountType }, token: makeToken(user) });
     } catch (error) {
       await client.query("ROLLBACK");
       if (error.code === "23505") return res.status(409).json({ error: "An account with this email already exists." });
@@ -117,7 +119,7 @@ app.post("/api/auth/login", async (req, res) => {
       return res.status(401).json({ error: "Email or password is incorrect." });
     }
     res.cookie(COOKIE_NAME, makeToken(user), cookieOptions);
-    res.json({ user: { id: user.id, email: user.email, role: user.role } });
+    res.json({ user: { id: user.id, email: user.email, role: user.role }, token: makeToken(user) });
   } catch (error) {
     console.error("Login error:", error);
     res.status(500).json({ error: "Unable to sign in right now." });
