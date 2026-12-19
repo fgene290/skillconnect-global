@@ -179,6 +179,126 @@ app.get("/api/my/services", requireAuth, async (req, res) => {
   res.json({ services: result.rows });
 });
 
+
+app.get("/api/orders", requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT o.*, cp.full_name AS client_name, pp.full_name AS provider_name
+       FROM orders o
+       LEFT JOIN profiles cp ON cp.id=o.client_id
+       LEFT JOIN profiles pp ON pp.id=o.provider_id
+       WHERE o.client_id=$1 OR o.provider_id=$1
+       ORDER BY o.created_at DESC LIMIT 100`,
+      [req.auth.sub]
+    );
+    res.json({ orders: result.rows });
+  } catch (error) {
+    console.error("Load orders error:", error);
+    res.status(500).json({ error: "Unable to load orders." });
+  }
+});
+
+app.post("/api/orders", requireAuth, async (req, res) => {
+  const serviceId = String(req.body.service_id || "");
+  const requirements = String(req.body.requirements || "").trim().slice(0, 4000);
+  if (!/^[0-9a-f-]{36}$/i.test(serviceId)) return res.status(400).json({ error: "Choose a valid service." });
+  try {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const found = await client.query(
+        "SELECT id,provider_id,title,price,currency FROM services WHERE id=$1 AND is_active=true",
+        [serviceId]
+      );
+      if (!found.rows[0]) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ error: "That service is no longer available." });
+      }
+      const service = found.rows[0];
+      if (service.provider_id === req.auth.sub) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "You cannot order your own service." });
+      }
+      const created = await client.query(
+        "INSERT INTO orders(service_id,client_id,provider_id,service_title,requirements,amount,currency) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",
+        [service.id,req.auth.sub,service.provider_id,service.title,requirements,service.price,service.currency]
+      );
+      await client.query(
+        "INSERT INTO order_events(order_id,actor_id,status,note) VALUES($1,$2,'pending','Order placed')",
+        [created.rows[0].id,req.auth.sub]
+      );
+      await client.query("COMMIT");
+      res.status(201).json({ order: created.rows[0] });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error("Create order error:", error);
+    res.status(500).json({ error: "Unable to place this order." });
+  }
+});
+
+app.get("/api/orders/:id/tracking", requireAuth, async (req, res) => {
+  try {
+    const order = await pool.query(
+      "SELECT id,client_id,provider_id,service_title,status,created_at,updated_at FROM orders WHERE id=$1 AND (client_id=$2 OR provider_id=$2)",
+      [req.params.id,req.auth.sub]
+    );
+    if (!order.rows[0]) return res.status(404).json({ error: "Order not found." });
+    const events = await pool.query(
+      "SELECT status,note,created_at FROM order_events WHERE order_id=$1 ORDER BY created_at ASC",
+      [req.params.id]
+    );
+    res.json({ order: order.rows[0], events: events.rows });
+  } catch (error) {
+    console.error("Order tracking error:", error);
+    res.status(500).json({ error: "Unable to load order tracking." });
+  }
+});
+
+app.patch("/api/orders/:id/status", requireAuth, async (req, res) => {
+  const nextStatus = String(req.body.status || "");
+  const allowed = ["accepted","in_progress","completed","cancelled"];
+  if (!allowed.includes(nextStatus)) return res.status(400).json({ error: "Invalid order status." });
+  const note = String(req.body.note || "").trim().slice(0, 500);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query("SELECT * FROM orders WHERE id=$1 FOR UPDATE", [req.params.id]);
+    const order = found.rows[0];
+    if (!order || (order.client_id !== req.auth.sub && order.provider_id !== req.auth.sub)) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Order not found." });
+    }
+    const providerTransitions = { pending:"accepted", accepted:"in_progress", in_progress:"completed" };
+    const validProviderMove = order.provider_id === req.auth.sub && providerTransitions[order.status] === nextStatus;
+    const validClientCancel = order.client_id === req.auth.sub && order.status === "pending" && nextStatus === "cancelled";
+    if (!validProviderMove && !validClientCancel) {
+      await client.query("ROLLBACK");
+      return res.status(403).json({ error: "This status change is not allowed." });
+    }
+    const updated = await client.query(
+      "UPDATE orders SET status=$1,updated_at=now() WHERE id=$2 RETURNING *",
+      [nextStatus,req.params.id]
+    );
+    await client.query(
+      "INSERT INTO order_events(order_id,actor_id,status,note) VALUES($1,$2,$3,$4)",
+      [req.params.id,req.auth.sub,nextStatus,note || ("Order " + nextStatus.replace("_"," "))]
+    );
+    await client.query("COMMIT");
+    res.json({ order: updated.rows[0] });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Update order status error:", error);
+    res.status(500).json({ error: "Unable to update order status." });
+  } finally {
+    client.release();
+  }
+});
+
 app.use((error, _req, res, _next) => {
   console.error("Unhandled API error:", error);
   res.status(500).json({ error: "An unexpected server error occurred." });
