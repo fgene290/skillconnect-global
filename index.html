@@ -830,12 +830,21 @@ nav{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.8vw,
 }
 </style>
 
+
+<style id="skillconnect-homepage-logo">
+.logo-brand{display:inline-flex;align-items:center;gap:11px;text-decoration:none;min-width:0}
+.logo-brand img{display:block;width:46px;height:46px;object-fit:contain;border-radius:12px;filter:drop-shadow(0 4px 12px #27d7e833)}
+.logo-wordmark{font-size:25px;font-weight:800;letter-spacing:-1.2px;color:#f7f8ff;white-space:nowrap}
+.logo-wordmark>span{background:linear-gradient(90deg,#27d7e8,#a78bfa,#f05ca8);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media(max-width:600px){.logo-brand img{width:40px;height:40px}.logo-wordmark{font-size:22px}}
+</style>
+
 </head>
 
 <body>
 
   <header>
-    <div class="logo">Skill<span>Connect</span></div>
+    <a class="logo-brand" href="#home" aria-label="SkillConnect homepage"><img src="icons/skillconnect-icon-192.png" alt="SkillConnect logo"><span class="logo-wordmark">Skill<span>Connect</span></span></a>
 
     <nav>
       <a href="#home">Home</a>
