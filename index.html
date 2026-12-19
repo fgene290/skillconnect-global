@@ -1004,17 +1004,20 @@ nav{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.8vw,
 <script>
 const API_BASE = "https://skillconnect-global.onrender.com";
 
-const passwordInput = document.getElementById("authPassword");
-const passwordToggle = document.getElementById("togglePassword");
-if (passwordInput && passwordToggle) {
+document.addEventListener("DOMContentLoaded", () => {
+  const passwordInput = document.getElementById("authPassword");
+  const passwordToggle = document.getElementById("togglePassword");
+  if (!passwordInput || !passwordToggle) return;
+
   passwordToggle.addEventListener("click", () => {
     const show = passwordInput.type === "password";
     passwordInput.type = show ? "text" : "password";
+    passwordToggle.textContent = show ? "🙈" : "👁";
     passwordToggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
     passwordToggle.setAttribute("aria-pressed", String(show));
     passwordToggle.title = show ? "Hide password" : "Show password";
   });
-}
+});
 
 
 async function apiRequest(path, options = {}) {
