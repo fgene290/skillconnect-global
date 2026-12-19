@@ -943,6 +943,23 @@ footer{padding:38px 6%}
  .provider-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
+<style id="skillconnect-professional-footer">
+/* PROFESSIONAL FOOTER */
+.site-footer{margin-top:40px;padding:0 clamp(18px,6vw,84px);background:linear-gradient(145deg,#0e1930 0%,#080e1c 72%);border-top:1px solid #304363;color:#d5deef}
+.footer-main{max-width:1280px;margin:0 auto;padding:58px 0 42px;display:grid;grid-template-columns:minmax(230px,1.7fr) repeat(3,minmax(145px,1fr));gap:clamp(24px,4vw,58px);align-items:start}
+.footer-brand{display:inline-block;color:#f7f8ff;text-decoration:none;font-size:27px;font-weight:900;letter-spacing:-1px}
+.footer-brand span{background:linear-gradient(90deg,#27d7e8,#a78bfa,#f05ca8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.footer-tagline{margin:12px 0 8px;color:#f3f6ff;font-weight:750}
+.footer-description{max-width:340px;margin:0;color:#aebbd2;line-height:1.75;font-size:13px}
+.footer-column{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.footer-column h3{margin:4px 0 7px;color:#fff;font-size:14px;letter-spacing:.4px}
+.footer-column a{color:#b9c7df;text-decoration:none;font-size:13px;transition:color .18s ease,transform .18s ease}
+.footer-column a:hover{color:#38d9e9;transform:translateX(3px)}
+.footer-bottom{max-width:1280px;margin:0 auto;border-top:1px solid #293957;padding:19px 0 23px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.footer-bottom p{margin:0;color:#8999b4;font-size:12px;line-height:1.6}
+@media(max-width:850px){.footer-main{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 24px}.footer-brand-block{grid-column:1/-1}.footer-description{max-width:520px}}
+@media(max-width:480px){.site-footer{padding:0 19px}.footer-main{padding:42px 0 30px;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px 14px}.footer-brand-block{grid-column:1/-1}.footer-brand{font-size:25px}.footer-column{gap:10px}.footer-column h3{font-size:13px}.footer-column a{font-size:12px}.footer-bottom{padding:16px 0 20px;display:block}.footer-bottom p+p{margin-top:5px}}
+</style>
 </head>
 
 <body>
@@ -1171,18 +1188,38 @@ footer{padding:38px 6%}
   </section>
 
 
-<footer class="site-footer">
-  <div class="logo">Skill<span>Connect</span></div>
-
-  <p>Your Skills. Your World. Your Opportunities.</p>
-
-  <div class="footer-links">
-    <a href="about.html">About Us</a>
-    <a href="faq.html">FAQ</a>
-   <a href="terms.html">Terms &amp; Conditions</a>
+<footer class="site-footer" aria-label="Website footer">
+  <div class="footer-main">
+    <div class="footer-brand-block">
+      <a class="footer-brand" href="#home" aria-label="SkillConnect home">Skill<span>Connect</span></a>
+      <p class="footer-tagline">Your Skills. Your World. Your Opportunities.</p>
+      <p class="footer-description">A global space to discover skills, connect with talent and move meaningful projects forward.</p>
+    </div>
+    <nav class="footer-column" aria-label="Explore">
+      <h3>Explore</h3>
+      <a href="#categories">Browse skills</a>
+      <a href="#featured-services">Featured services</a>
+      <a href="#top-providers">Find service providers</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <nav class="footer-column" aria-label="Get started">
+      <h3>Get started</h3>
+      <a href="#join">Find a service</a>
+      <a href="#join">Offer your skills</a>
+      <a href="dashboard.html">My dashboard</a>
+      <a href="#home" onclick="window.scrollTo({top:0,behavior:'smooth'})">Back to top ↑</a>
+    </nav>
+    <nav class="footer-column" aria-label="Information and support">
+      <h3>Information</h3>
+      <a href="about.html">About SkillConnect</a>
+      <a href="faq.html">Frequently asked questions</a>
+      <a href="terms.html">Terms &amp; Conditions</a>
+    </nav>
   </div>
-
-  <p>© 2026 SkillConnect. All Rights Reserved.</p>
+  <div class="footer-bottom">
+    <p>© 2026 SkillConnect. All Rights Reserved.</p>
+    <p>Built to connect skills with opportunities worldwide.</p>
+  </div>
 </footer>
 
   <script>
