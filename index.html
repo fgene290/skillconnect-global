@@ -772,6 +772,24 @@ nav{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.8vw,
   }
 }
 
+
+<style id="skillconnect-lower-homepage">
+.sc-extra-section{max-width:1200px;margin:0 auto}
+.sc-benefit-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;text-align:left}
+.sc-benefit-card,.sc-path-card{background:linear-gradient(145deg,#172440,#10182d);border:1px solid #344466;border-radius:18px;padding:24px;box-shadow:0 12px 32px #0002;min-width:0}
+.sc-benefit-icon,.sc-path-icon{display:block;font-size:32px;margin-bottom:14px}
+.sc-benefit-card h3,.sc-path-card h3{color:#f7f8ff;margin-bottom:8px}
+.sc-benefit-card p,.sc-path-card p{color:#b9c6df;line-height:1.65}
+.sc-path-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;text-align:left;max-width:950px;margin:0 auto}
+.sc-path-card .primary-btn{margin-top:18px}
+.sc-faq-list{max-width:850px;margin:0 auto;text-align:left}
+.sc-faq-list details{background:linear-gradient(145deg,#172440,#10182d);border:1px solid #344466;border-radius:13px;margin:10px 0;padding:17px 20px;color:#f7f8ff}
+.sc-faq-list summary{cursor:pointer;font-weight:700;line-height:1.5}
+.sc-faq-list details p{color:#b9c6df;margin:12px 0 2px;line-height:1.65}
+@media(max-width:850px){.sc-benefit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.sc-benefit-grid,.sc-path-grid{grid-template-columns:1fr}.sc-benefit-card,.sc-path-card{padding:20px}}
+</style>
+
 </style>
 </head>
 
@@ -937,6 +955,80 @@ nav{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.8vw,
         <h3>04. Get Work Done</h3>
         <p>Complete projects and build your reputation.</p>
       </div>
+    </div>
+  </section>
+
+
+  <section class="section sc-extra-section" id="why-skillconnect">
+    <h2>More Than a Skills Directory</h2>
+    <p class="section-intro">A practical place to find talent, showcase what you do and move projects forward.</p>
+    <div class="sc-benefit-grid">
+      <article class="sc-benefit-card">
+        <span class="sc-benefit-icon">🌍</span>
+        <h3>Connect Worldwide</h3>
+        <p>Discover skilled people and potential clients beyond your local area.</p>
+      </article>
+      <article class="sc-benefit-card">
+        <span class="sc-benefit-icon">🧭</span>
+        <h3>Find the Right Skill</h3>
+        <p>Browse service categories and explore the type of help your project needs.</p>
+      </article>
+      <article class="sc-benefit-card">
+        <span class="sc-benefit-icon">🧰</span>
+        <h3>Showcase Your Work</h3>
+        <p>Create a profile that explains your skills, experience and services.</p>
+      </article>
+      <article class="sc-benefit-card">
+        <span class="sc-benefit-icon">📦</span>
+        <h3>Keep Work Organised</h3>
+        <p>Use your account to manage projects and follow order progress as features become available.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section sc-extra-section" id="getting-started">
+    <h2>Choose Your Path</h2>
+    <p class="section-intro">Whether you need a service or want to offer one, start here.</p>
+    <div class="sc-path-grid">
+      <article class="sc-path-card">
+        <div class="sc-path-icon">🔎</div>
+        <h3>I Need a Service</h3>
+        <p>Explore skills, compare service options and connect with a suitable provider.</p>
+        <button class="primary-btn" type="button" onclick="showAuth('signup')">Create a Client Account</button>
+      </article>
+      <article class="sc-path-card">
+        <div class="sc-path-icon">🚀</div>
+        <h3>I Want to Offer Skills</h3>
+        <p>Build your profile, describe what you offer and help clients understand your strengths.</p>
+        <button class="primary-btn" type="button" onclick="showAuth('signup')">Join as a Provider</button>
+      </article>
+    </div>
+  </section>
+
+  <section class="section sc-extra-section" id="homepage-faq">
+    <h2>Frequently Asked Questions</h2>
+    <p class="section-intro">A few quick answers to help you get started.</p>
+    <div class="sc-faq-list">
+      <details>
+        <summary>What is SkillConnect?</summary>
+        <p>SkillConnect is a platform designed to connect people offering useful skills with clients looking for services.</p>
+      </details>
+      <details>
+        <summary>Can I join from another country?</summary>
+        <p>Yes. SkillConnect is designed for a worldwide community. Available features may depend on your location.</p>
+      </details>
+      <details>
+        <summary>How do I offer my services?</summary>
+        <p>Create an account as a Service Provider, complete your profile and describe the services you can provide.</p>
+      </details>
+      <details>
+        <summary>How do I find someone for my project?</summary>
+        <p>Browse the skill categories or use the search box to find a service that matches your needs.</p>
+      </details>
+      <details>
+        <summary>Where can I get help?</summary>
+        <p>Use the Contact or WhatsApp option on the website if you need assistance.</p>
+      </details>
     </div>
   </section>
 
