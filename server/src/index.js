@@ -157,19 +157,66 @@ app.put("/api/profile", requireAuth, async (req, res) => {
   const skills = Array.isArray(req.body.skills) ? req.body.skills.map(v => String(v).trim()).filter(Boolean).slice(0, 30) : [];
   const bio = String(req.body.bio || "").trim().slice(0, 2000);
   const accountType = req.body.account_type === "provider" ? "provider" : "client";
-  const portfolio = req.body.portfolio_url ? String(req.body.portfolio_url).slice(0, 500) : null;
+  const portfolio = req.body.portfolio_url ? String(req.body.portfolio_url).trim().slice(0, 500) : null;
+  const avatar = req.body.avatar_url ? String(req.body.avatar_url).trim().slice(0, 500) : null;
   const result = await pool.query(
-    "UPDATE profiles SET full_name=$1,country=$2,skills=$3,bio=$4,account_type=$5,portfolio_url=$6,updated_at=now() WHERE id=$7 RETURNING *",
-    [fullName,country,skills,bio,accountType,portfolio,req.auth.sub]
+    "UPDATE profiles SET full_name=$1,country=$2,skills=$3,bio=$4,account_type=$5,portfolio_url=$6,avatar_url=$7,updated_at=now() WHERE id=$8 RETURNING *",
+    [fullName,country,skills,bio,accountType,portfolio,avatar,req.auth.sub]
   );
   res.json({ profile: result.rows[0] });
 });
 
 app.get("/api/providers", async (_req, res) => {
   const result = await pool.query(
-    "SELECT p.full_name,p.country,p.skills,p.bio,p.portfolio_url,p.avatar_url FROM profiles p WHERE p.account_type='provider' AND (trim(p.full_name) <> '' OR cardinality(p.skills) > 0 OR trim(p.bio) <> '') ORDER BY p.updated_at DESC LIMIT 24"
+    "SELECT p.id AS user_id,p.full_name,p.country,p.skills,p.bio,p.portfolio_url,p.avatar_url FROM profiles p WHERE p.account_type='provider' AND (trim(p.full_name) <> '' OR cardinality(p.skills) > 0 OR trim(p.bio) <> '') ORDER BY p.updated_at DESC LIMIT 24"
   );
   res.json({ providers: result.rows });
+});
+
+app.get("/api/providers/:id", async (req, res) => {
+  const result = await pool.query(
+    "SELECT p.id AS user_id,p.full_name,p.country,p.skills,p.bio,p.portfolio_url,p.avatar_url,p.account_type FROM profiles p WHERE p.id=$1 AND p.account_type='provider'",
+    [req.params.id]
+  );
+  if (!result.rows[0]) return res.status(404).json({ error: "Provider profile not found." });
+  const projects = await pool.query(
+    "SELECT id,title,description,image_url,project_url,created_at FROM portfolio_items WHERE user_id=$1 ORDER BY created_at DESC",
+    [req.params.id]
+  );
+  res.json({ profile: result.rows[0], portfolio: projects.rows });
+});
+
+app.get("/api/profile/portfolio", requireAuth, async (req, res) => {
+  const result = await pool.query(
+    "SELECT id,title,description,image_url,project_url,created_at FROM portfolio_items WHERE user_id=$1 ORDER BY created_at DESC",
+    [req.auth.sub]
+  );
+  res.json({ portfolio: result.rows });
+});
+
+app.post("/api/profile/portfolio", requireAuth, async (req, res) => {
+  const title = String(req.body.title || "").trim().slice(0,120);
+  const description = String(req.body.description || "").trim().slice(0,1200);
+  const imageUrl = req.body.image_url ? String(req.body.image_url).trim().slice(0,1000) : null;
+  const projectUrl = req.body.project_url ? String(req.body.project_url).trim().slice(0,1000) : null;
+  const validUrl = value => !value || /^https:\/\//i.test(value);
+  if (title.length < 2 || !validUrl(imageUrl) || !validUrl(projectUrl)) {
+    return res.status(400).json({ error: "Enter a project title and use secure https links for images or project URLs." });
+  }
+  const result = await pool.query(
+    "INSERT INTO portfolio_items(user_id,title,description,image_url,project_url) VALUES($1,$2,$3,$4,$5) RETURNING *",
+    [req.auth.sub,title,description,imageUrl,projectUrl]
+  );
+  res.status(201).json({ project: result.rows[0] });
+});
+
+app.delete("/api/profile/portfolio/:id", requireAuth, async (req, res) => {
+  const result = await pool.query(
+    "DELETE FROM portfolio_items WHERE id=$1 AND user_id=$2 RETURNING id",
+    [req.params.id,req.auth.sub]
+  );
+  if (!result.rows[0]) return res.status(404).json({ error: "Portfolio project not found." });
+  res.json({ success: true });
 });
 
 app.get("/api/services", async (_req, res) => {
