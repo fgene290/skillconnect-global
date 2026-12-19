@@ -1283,37 +1283,97 @@ function updateAuthButtons(isSignedIn) {
 
 apiRequest("/api/auth/me").then(() => updateAuthButtons(true)).catch(() => updateAuthButtons(false));
 </script>
-  <div id="authModal" style="display:none; position:fixed; inset:0; background:#0009; z-index:9999; justify-content:center; align-items:center;">
-  <div style="background:white; padding:25px; border-radius:15px; width:90%; max-width:380px; color:#101d3a;">
-    <h2 id="authTitle">Create Account</h2>
+  <div id="authModal" class="sc-auth-overlay" style="display:none;">
+    <div class="sc-auth-card">
+      <button type="button" class="sc-auth-close" onclick="closeAuth()" aria-label="Close registration">×</button>
+      <div class="sc-auth-brand"><span class="sc-auth-mark">S</span><span>SkillConnect</span></div>
+      <p class="sc-auth-eyebrow">JOIN OUR GLOBAL COMMUNITY</p>
+      <h2 id="authTitle">Create your account</h2>
+      <p class="sc-auth-subtitle" id="authSubtitle">Set up your profile and connect with opportunities worldwide.</p>
 
-    <input id="authEmail" type="email" placeholder="Email address" style="width:100%; padding:12px; margin:8px 0; box-sizing:border-box;">
-<select id="accountType" style="width:100%; padding:12px; margin:8px 0;">
-  <option value="">Choose account type</option>
-  <option value="client">Client</option>
-  <option value="provider">Service Provider</option>
-</select>
-    <div style="position:relative;width:100%;margin:8px 0;">
-    <input id="authPassword" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;padding:12px 48px 12px 12px;box-sizing:border-box;">
-    <button type="button" id="togglePassword" aria-label="Show password" aria-pressed="false" title="Show password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:inherit;padding:8px;cursor:pointer;font-size:18px;line-height:1;">&#128065;</button>
+      <div id="signupFields">
+        <label class="sc-auth-label" for="authFullName">Full name</label>
+        <input id="authFullName" type="text" placeholder="Enter your full name" autocomplete="name">
+
+        <label class="sc-auth-label" for="authCountry">Country</label>
+        <input id="authCountry" type="text" placeholder="e.g. Ghana" autocomplete="country-name">
+
+        <label class="sc-auth-label" for="accountType">I want to join as</label>
+        <select id="accountType">
+          <option value="client">Client — I need services</option>
+          <option value="provider">Service Provider — I offer skills</option>
+        </select>
+      </div>
+
+      <label class="sc-auth-label" for="authEmail">Email address</label>
+      <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email">
+
+      <label class="sc-auth-label" for="authPassword">Password</label>
+      <div class="sc-password-wrap">
+        <input id="authPassword" type="password" placeholder="At least 10 characters" autocomplete="new-password">
+        <button type="button" id="togglePassword" aria-label="Show password" aria-pressed="false" title="Show password">👁</button>
+      </div>
+
+      <div id="confirmPasswordField">
+        <label class="sc-auth-label" for="authConfirmPassword">Confirm password</label>
+        <input id="authConfirmPassword" type="password" placeholder="Enter your password again" autocomplete="new-password">
+      </div>
+
+      <label id="termsAgreement" class="sc-auth-terms">
+        <input id="acceptTerms" type="checkbox">
+        <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</span>
+      </label>
+
+      <button id="authSubmitButton" class="sc-auth-submit" type="button" onclick="submitAuth()">Create Account</button>
+      <p id="authMessage" class="sc-auth-message" role="status" aria-live="polite"></p>
+      <p class="sc-auth-switch" id="authSwitchText">Already have an account? <button type="button" onclick="showAuth('login')">Log in</button></p>
+    </div>
   </div>
 
-    <button onclick="submitAuth()" style="width:100%; padding:12px; margin-top:10px;">Continue</button>
-
-    <p id="authMessage"></p>
-
-    <button onclick="closeAuth()">Close</button>
-  </div>
-</div>
+  <style id="skillconnect-professional-registration">
+    .sc-auth-overlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,8,22,.78);backdrop-filter:blur(10px);overflow-y:auto}
+    .sc-auth-card{position:relative;width:min(100%,480px);max-height:92dvh;overflow-y:auto;padding:30px;background:linear-gradient(150deg,#172440,#0d1529);border:1px solid #405477;border-radius:24px;box-shadow:0 25px 80px #0009;color:#f7f8ff}
+    .sc-auth-close{position:absolute;right:16px;top:13px;border:0;background:#ffffff12;color:#dce8ff;width:36px;height:36px;border-radius:50%;font-size:25px;cursor:pointer}
+    .sc-auth-brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;margin-bottom:20px}
+    .sc-auth-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#27d7e8,#8b5cf6,#f05ca8);color:#07111f;font-size:21px}
+    .sc-auth-eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:800;color:#27d7e8;margin-bottom:5px}
+    .sc-auth-card h2{font-size:27px;margin:0 0 5px;color:#fff!important}
+    .sc-auth-subtitle{font-size:13px;color:#aebbd5;margin-bottom:18px}
+    .sc-auth-label{display:block;text-align:left;font-size:12px;font-weight:750;color:#dce6ff;margin:12px 0 6px}
+    .sc-auth-card input:not([type=checkbox]),.sc-auth-card select{display:block;width:100%;min-height:46px;padding:12px 14px;border:1px solid #3b4d6d;border-radius:11px;background:#0b1428;color:#fff;outline:none;font-size:14px}
+    .sc-auth-card input::placeholder{color:#8291ad}
+    .sc-auth-card input:focus,.sc-auth-card select:focus{border-color:#27d7e8;box-shadow:0 0 0 3px #27d7e81c}
+    .sc-password-wrap{position:relative}
+    .sc-password-wrap input{padding-right:52px!important}
+    .sc-password-wrap button{position:absolute;right:7px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#dce6ff;padding:8px;cursor:pointer;font-size:18px}
+    .sc-auth-terms{display:flex;align-items:flex-start;gap:9px;margin:17px 0;color:#b9c6df;font-size:12px;text-align:left}
+    .sc-auth-terms input{margin-top:3px;accent-color:#27d7e8}
+    .sc-auth-terms a,.sc-auth-switch button{color:#27d7e8;text-decoration:none;font-weight:750}
+    .sc-auth-submit{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(110deg,#27d7e8,#8b5cf6 75%,#f05ca8);color:#07111f;font-size:14px;font-weight:850;cursor:pointer}
+    .sc-auth-submit:disabled{opacity:.65;cursor:wait}
+    .sc-auth-message{min-height:20px;margin-top:10px;font-size:13px;color:#ffbd75}
+    .sc-auth-switch{text-align:center;color:#aebbd5;font-size:12px;margin-top:10px}
+    .sc-auth-switch button{border:0;background:transparent;cursor:pointer;font:inherit}
+    @media(max-width:480px){.sc-auth-card{padding:24px 19px;border-radius:20px}.sc-auth-card h2{font-size:24px}}
+  </style>
 
 <script>
 let authMode = "signup";
 
 function showAuth(mode) {
   authMode = mode;
-  document.getElementById("authTitle").textContent =
-    mode === "signup" ? "Create Account" : "Login";
-
+  const signup = mode === "signup";
+  document.getElementById("authTitle").textContent = signup ? "Create your account" : "Welcome back";
+  document.getElementById("authSubtitle").textContent = signup
+    ? "Set up your profile and connect with opportunities worldwide."
+    : "Log in to continue to your SkillConnect account.";
+  document.getElementById("signupFields").style.display = signup ? "block" : "none";
+  document.getElementById("confirmPasswordField").style.display = signup ? "block" : "none";
+  document.getElementById("termsAgreement").style.display = signup ? "flex" : "none";
+  document.getElementById("authSwitchText").innerHTML = signup
+    ? 'Already have an account? <button type="button" onclick="showAuth(\'login\')">Log in</button>'
+    : 'New to SkillConnect? <button type="button" onclick="showAuth(\'signup\')">Create an account</button>';
+  document.getElementById("authSubmitButton").textContent = signup ? "Create Account" : "Log In";
   document.getElementById("authMessage").textContent = "";
   document.getElementById("authModal").style.display = "flex";
 }
@@ -1322,36 +1382,59 @@ function closeAuth() {
   document.getElementById("authModal").style.display = "none";
 }
 
-
 async function submitAuth() {
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
-  const accountType = document.getElementById("accountType").value;
   const message = document.getElementById("authMessage");
+  const submitButton = document.getElementById("authSubmitButton");
+  const signup = authMode === "signup";
+  const fullName = document.getElementById("authFullName").value.trim();
+  const country = document.getElementById("authCountry").value.trim();
+  const accountType = document.getElementById("accountType").value;
+  const confirmPassword = document.getElementById("authConfirmPassword").value;
 
   if (!email || !password) {
-    message.textContent = "Enter your email and password.";
+    message.textContent = "Enter your email address and password.";
+    return;
+  }
+  if (signup && (!fullName || !country)) {
+    message.textContent = "Please enter your full name and country.";
+    return;
+  }
+  if (signup && password.length < 10) {
+    message.textContent = "Your password must contain at least 10 characters.";
+    return;
+  }
+  if (signup && password !== confirmPassword) {
+    message.textContent = "The passwords do not match.";
+    return;
+  }
+  if (signup && !document.getElementById("acceptTerms").checked) {
+    message.textContent = "Please agree to the Terms & Conditions to continue.";
     return;
   }
 
-  if (authMode === "signup" && !accountType) {
-    message.textContent = "Please choose an account type.";
-    return;
-  }
-
-  message.textContent = "Please wait...";
-
+  message.textContent = signup ? "Creating your account..." : "Signing you in...";
+  submitButton.disabled = true;
   try {
-    await apiRequest(authMode === "signup" ? "/api/auth/register" : "/api/auth/login", {
+    await apiRequest(signup ? "/api/auth/register" : "/api/auth/login", {
       method: "POST",
-      body: JSON.stringify(authMode === "signup" ? { email, password, accountType } : { email, password })
+      body: JSON.stringify(signup
+        ? { email, password, accountType, fullName, country }
+        : { email, password })
     });
-    message.textContent = authMode === "signup" ? "Account created successfully!" : "Login successful!";
+    message.textContent = signup ? "Account created successfully!" : "Login successful!";
+    if (signup) {
+      document.getElementById("profileName").value = fullName;
+      document.getElementById("profileCountry").value = country;
+    }
     updateAuthButtons(true);
     closeAuth();
-    document.getElementById("profileSetup").style.display = "block";
+    if (signup) document.getElementById("profileSetup").style.display = "block";
   } catch (error) {
     message.textContent = error.message;
+  } finally {
+    submitButton.disabled = false;
   }
 }
 
