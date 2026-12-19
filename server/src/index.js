@@ -289,7 +289,7 @@ app.get("/api/my/services", requireAuth, async (req, res) => {
 app.get("/api/orders", requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT o.*, cp.full_name AS client_name, pp.full_name AS provider_name
+      `SELECT o.*, cp.full_name AS client_name, pp.full_name AS provider_name, EXISTS(SELECT 1 FROM reviews r WHERE r.order_id=o.id) AS reviewed
        FROM orders o
        LEFT JOIN profiles cp ON cp.id=o.client_id
        LEFT JOIN profiles pp ON pp.id=o.provider_id
