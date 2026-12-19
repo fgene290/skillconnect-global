@@ -1945,9 +1945,10 @@ async function loadServiceProviders() {
     providers.forEach(profile => {
       const card = document.createElement("article");
       card.className = "provider-card";
-      const avatar = document.createElement("div");
+      const avatar = profile.avatar_url && /^https:\/\//i.test(profile.avatar_url) ? document.createElement("img") : document.createElement("div");
       avatar.className = "provider-avatar";
-      avatar.textContent = (profile.full_name || "S").trim().charAt(0).toUpperCase();
+      if (avatar.tagName === "IMG") { avatar.src = profile.avatar_url; avatar.alt = (profile.full_name || "Provider") + " profile photo"; avatar.loading = "lazy"; avatar.style.objectFit = "cover"; }
+      else avatar.textContent = (profile.full_name || "S").trim().charAt(0).toUpperCase();
       const name = document.createElement("h3");
       name.textContent = profile.full_name || "SkillConnect Provider";
       const country = document.createElement("p");
@@ -1973,6 +1974,13 @@ async function loadServiceProviders() {
             card.appendChild(portfolio);
           }
         } catch (_) {}
+      }
+      if (profile.user_id) {
+        const publicProfile = document.createElement("a");
+        publicProfile.href = "profile.html?id=" + encodeURIComponent(profile.user_id);
+        publicProfile.textContent = "View public profile";
+        publicProfile.className = "provider-profile-link";
+        card.appendChild(publicProfile);
       }
       directory.appendChild(card);
     });
