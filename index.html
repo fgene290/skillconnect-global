@@ -879,6 +879,70 @@ header{display:flex;align-items:center;justify-content:space-between;gap:14px;pa
 .auth-buttons #logoutBtn{background:linear-gradient(135deg,#34415e,#657493);color:#fff;border:1px solid #ffffff35;border-radius:11px;padding:10px 15px;font-weight:800}
 </style>
 
+<style id="skillconnect-homepage-organisation">
+/* HOMEPAGE ORGANISATION REFRESH */
+:root{scroll-padding-top:110px}
+header{position:sticky;top:0;z-index:1000;min-height:76px;padding:12px clamp(16px,4vw,56px);display:flex;align-items:center;justify-content:space-between;gap:14px;box-shadow:0 8px 24px #0002}
+.logo-brand{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;text-decoration:none}
+.logo-brand img{width:42px;height:42px;object-fit:contain}
+.logo-wordmark{font-size:23px;font-weight:850;letter-spacing:-.8px;color:#f7f8ff}
+.logo-wordmark span{background:linear-gradient(90deg,#27d7e8,#a78bfa,#f05ca8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.main-navigation{display:flex;align-items:center;justify-content:center;gap:clamp(9px,1.4vw,20px);flex:1}
+.main-navigation a{padding:9px 11px;border-radius:9px;white-space:nowrap;font-size:13px}
+.main-navigation a:hover{background:#1b2a49;color:#27d7e8}
+.auth-buttons{margin:0;flex:0 0 auto}
+.hero{min-height:510px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(58px,8vw,100px) 7%;text-align:center}
+.hero h1{max-width:900px;margin:0 auto;font-weight:850;letter-spacing:-1.5px}
+.hero p{max-width:680px;line-height:1.75}
+.search-box{width:min(100%,700px);margin-top:24px}
+.section{max-width:1440px;margin:0 auto;padding:clamp(48px,6vw,76px) clamp(18px,5vw,72px)}
+.section h2{font-size:clamp(24px,3vw,34px);font-weight:850;letter-spacing:-.7px}
+.section-intro{max-width:650px;margin:8px auto 30px;line-height:1.7}
+#categories,#featured-services,#top-providers,#how,#why-skillconnect,#getting-started{scroll-margin-top:95px}
+#categories .categories{max-width:1120px;margin:0 auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#categories .category{min-height:112px}
+#featured-services{background:linear-gradient(180deg,#0b1224 0%,#101a31 100%);border-block:1px solid #202d49}
+.featured-services-grid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.featured-service{height:100%;min-height:190px}
+#top-providers{background:#0a1020}
+.provider-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#how .steps{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+#how .step{height:100%;min-height:170px}
+.sc-extra-section{padding-top:55px;padding-bottom:55px}
+.sc-benefit-grid,.sc-path-grid{max-width:1120px;margin:0 auto}
+#join{margin-top:18px;padding:70px 7%}
+footer{padding:38px 6%}
+@media(max-width:1050px){
+ header{justify-content:center}
+ .main-navigation{order:3;flex:1 0 100%}
+ .featured-services-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #how .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ header{position:relative;gap:10px;padding:13px 14px}
+ .logo-brand img{width:36px;height:36px}
+ .logo-wordmark{font-size:20px}
+ .main-navigation{order:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+ .main-navigation a{padding:9px 5px;text-align:center;font-size:12px;background:#111d35;border:1px solid #293957}
+ .auth-buttons{order:2;gap:7px}
+ .auth-buttons button{padding:9px 12px;font-size:12px}
+ #installAppBtn{order:4}
+ .hero{min-height:unset;padding:65px 18px 58px}
+ .hero h1{font-size:clamp(32px,9vw,46px);letter-spacing:-1px}
+ .hero p{font-size:15px;margin:15px auto 20px}
+ .section{padding:46px 16px}
+ #categories .categories{grid-template-columns:1fr;gap:11px}
+ #categories .category{min-height:94px}
+ .featured-services-grid,#how .steps,.provider-grid{grid-template-columns:1fr}
+ .featured-service{min-height:unset}
+ #join{margin-top:0;padding:52px 18px}
+ .footer-links{gap:10px 16px}
+}
+@media(min-width:701px) and (max-width:1050px){
+ #categories .categories{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .provider-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
 </head>
 
 <body>
