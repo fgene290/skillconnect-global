@@ -612,6 +612,9 @@ section p {
   -webkit-text-fill-color: #46536b !important;
 }
 
+#installAppBtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;font:inherit;font-weight:800;white-space:nowrap}
+#installAppBtn[hidden]{display:none!important}
+@media(max-width:600px){#installAppBtn{margin:0 auto;padding:10px 16px}}
 </style>
 
 <style id="skillconnect-vibrant-theme">
@@ -658,6 +661,7 @@ input:focus{outline:2px solid #27d7e8;outline-offset:2px}
       <a href="#how">How It Works</a>
       <a href="#join">Join Us</a>
     </nav>
+    <button type="button" class="install-btn" id="installAppBtn">Install App</button>
     <div class="auth-buttons" id="authButtons">
   <button type="button" onclick="showAuth('login')">Login</button>
   <button type="button" onclick="showAuth('signup')">Sign Up</button>
@@ -904,6 +908,37 @@ input:focus{outline:2px solid #27d7e8;outline-offset:2px}
       if (event.key === "Enter") searchSkills();
       if (event.key === "Escape") document.getElementById("skillSearchResults").style.display = "none";
     });
+
+    // Progressive Web App installation
+    let deferredInstallPrompt = null;
+    const installAppBtn = document.getElementById("installAppBtn");
+    const isInstalledApp = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+    if (installAppBtn) {
+      if (isInstalledApp) installAppBtn.hidden = true;
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        installAppBtn.hidden = false;
+      });
+
+      installAppBtn.addEventListener("click", async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          installAppBtn.hidden = true;
+        } else {
+          alert("To install SkillConnect on Android, open this website in Chrome, tap the three-dot menu, then choose Install app or Add to Home screen. On iPhone, tap Share, then Add to Home Screen.");
+        }
+      });
+
+      window.addEventListener("appinstalled", () => {
+        installAppBtn.hidden = true;
+        deferredInstallPrompt = null;
+      });
+    }
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
