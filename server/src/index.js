@@ -333,6 +333,7 @@ app.post("/api/orders", requireAuth, async (req, res) => {
         "INSERT INTO order_events(order_id,actor_id,status,note) VALUES($1,$2,'pending','Order placed')",
         [created.rows[0].id,req.auth.sub]
       );
+      await client.query("INSERT INTO notifications(user_id,title,body,link) VALUES($1,$2,$3,$4)",[service.provider_id,"New service order","A client has requested "+service.title+".","dashboard.html#orders"]);
       await client.query("COMMIT");
       res.status(201).json({ order: created.rows[0] });
     } catch (error) {
@@ -531,6 +532,7 @@ app.patch("/api/orders/:id/status", requireAuth, async (req, res) => {
       "INSERT INTO order_events(order_id,actor_id,status,note) VALUES($1,$2,$3,$4)",
       [req.params.id,req.auth.sub,nextStatus,note || ("Order " + nextStatus.replace("_"," "))]
     );
+    await client.query("INSERT INTO notifications(user_id,title,body,link) VALUES($1,$2,$3,$4)",[order.client_id===req.auth.sub?order.provider_id:order.client_id,"Order updated","Your order \""+order.service_title+"\" is now "+nextStatus.replace("_"," ")+".","dashboard.html#orders"]);
     await client.query("COMMIT");
     res.json({ order: updated.rows[0] });
   } catch (error) {
@@ -540,6 +542,84 @@ app.patch("/api/orders/:id/status", requireAuth, async (req, res) => {
   } finally {
     client.release();
   }
+});
+
+
+// Marketplace collaboration, trust and account tools.
+async function createNotification(db, userId, title, body, link = "dashboard.html#notifications") {
+  await db.query("INSERT INTO notifications(user_id,title,body,link) VALUES($1,$2,$3,$4)", [userId,String(title).slice(0,120),String(body).slice(0,500),link]);
+}
+app.get("/api/notifications", requireAuth, async (req,res) => {
+  const result=await pool.query("SELECT id,title,body,link,created_at,read_at FROM notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100",[req.auth.sub]);
+  res.json({notifications:result.rows,unread:result.rows.filter(x=>!x.read_at).length});
+});
+app.patch("/api/notifications/read-all", requireAuth, async (req,res) => {
+  await pool.query("UPDATE notifications SET read_at=now() WHERE user_id=$1 AND read_at IS NULL",[req.auth.sub]);res.json({success:true});
+});
+app.patch("/api/notifications/:id/read", requireAuth, async (req,res) => {
+  const result=await pool.query("UPDATE notifications SET read_at=COALESCE(read_at,now()) WHERE id=$1 AND user_id=$2 RETURNING id",[req.params.id,req.auth.sub]);
+  if(!result.rows[0])return res.status(404).json({error:"Notification not found."});res.json({success:true});
+});
+app.get("/api/favorites", requireAuth, async (req,res) => {
+  const result=await pool.query("SELECT s.id,s.provider_id,s.title,s.category,s.description,s.price,s.currency,s.delivery_days,p.full_name AS provider_name,p.country AS provider_country FROM favorites f JOIN services s ON s.id=f.service_id LEFT JOIN profiles p ON p.id=s.provider_id WHERE f.user_id=$1 AND s.is_active=true ORDER BY f.created_at DESC",[req.auth.sub]);
+  res.json({favorites:result.rows});
+});
+app.post("/api/favorites/:serviceId", requireAuth, async (req,res) => {
+  const found=await pool.query("SELECT id FROM services WHERE id=$1 AND is_active=true",[req.params.serviceId]);
+  if(!found.rows[0])return res.status(404).json({error:"Service not found."});
+  await pool.query("INSERT INTO favorites(user_id,service_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[req.auth.sub,req.params.serviceId]);res.json({success:true,saved:true});
+});
+app.delete("/api/favorites/:serviceId", requireAuth, async (req,res) => {
+  await pool.query("DELETE FROM favorites WHERE user_id=$1 AND service_id=$2",[req.auth.sub,req.params.serviceId]);res.json({success:true,saved:false});
+});
+app.get("/api/orders/:id/messages", requireAuth, async (req,res) => {
+  const access=await pool.query("SELECT id FROM orders WHERE id=$1 AND (client_id=$2 OR provider_id=$2)",[req.params.id,req.auth.sub]);
+  if(!access.rows[0])return res.status(404).json({error:"Order not found."});
+  const result=await pool.query("SELECT m.id,m.sender_id,m.recipient_id,m.body,m.created_at,m.read_at,p.full_name AS sender_name FROM messages m LEFT JOIN profiles p ON p.id=m.sender_id WHERE m.order_id=$1 ORDER BY m.created_at ASC LIMIT 300",[req.params.id]);
+  await pool.query("UPDATE messages SET read_at=now() WHERE order_id=$1 AND recipient_id=$2 AND read_at IS NULL",[req.params.id,req.auth.sub]);res.json({messages:result.rows});
+});
+app.post("/api/orders/:id/messages", requireAuth, async (req,res) => {
+  const body=String(req.body.body||"").trim();if(!body||body.length>4000)return res.status(400).json({error:"Message must be between 1 and 4,000 characters."});
+  const found=await pool.query("SELECT id,client_id,provider_id,status,service_title FROM orders WHERE id=$1 AND (client_id=$2 OR provider_id=$2)",[req.params.id,req.auth.sub]);const order=found.rows[0];
+  if(!order)return res.status(404).json({error:"Order not found."});if(order.status==="cancelled")return res.status(400).json({error:"Messaging is unavailable for cancelled orders."});
+  const recipient=order.client_id===req.auth.sub?order.provider_id:order.client_id;
+  const result=await pool.query("INSERT INTO messages(order_id,sender_id,recipient_id,body) VALUES($1,$2,$3,$4) RETURNING id,sender_id,recipient_id,body,created_at",[order.id,req.auth.sub,recipient,body]);
+  await createNotification(pool,recipient,"New order message",body.slice(0,160),"dashboard.html#messages");res.status(201).json({message:result.rows[0]});
+});
+app.get("/api/providers/:id/reviews", async (req,res) => {
+  const result=await pool.query("SELECT r.rating,r.comment,r.created_at,p.full_name AS client_name FROM reviews r LEFT JOIN profiles p ON p.id=r.client_id WHERE r.provider_id=$1 ORDER BY r.created_at DESC LIMIT 100",[req.params.id]);
+  const summary=await pool.query("SELECT COALESCE(AVG(rating),0)::numeric(3,2) AS average,COUNT(*)::int AS total FROM reviews WHERE provider_id=$1",[req.params.id]);res.json({reviews:result.rows,summary:summary.rows[0]});
+});
+app.post("/api/orders/:id/review", requireAuth, async (req,res) => {
+  const rating=Number(req.body.rating),comment=String(req.body.comment||"").trim().slice(0,1200);
+  if(!Number.isInteger(rating)||rating<1||rating>5)return res.status(400).json({error:"Choose a rating from 1 to 5."});
+  const found=await pool.query("SELECT id,client_id,provider_id,status,service_title FROM orders WHERE id=$1 AND client_id=$2",[req.params.id,req.auth.sub]);const order=found.rows[0];
+  if(!order)return res.status(404).json({error:"Completed order not found."});if(order.status!=="completed")return res.status(400).json({error:"You can review a service after the order is completed."});
+  try{const result=await pool.query("INSERT INTO reviews(order_id,client_id,provider_id,rating,comment) VALUES($1,$2,$3,$4,$5) RETURNING id,rating,comment,created_at",[order.id,order.client_id,order.provider_id,rating,comment]);
+    await createNotification(pool,order.provider_id,"You received a new review","A client reviewed your completed service.","dashboard.html#reviews");res.status(201).json({review:result.rows[0]});
+  }catch(error){if(error.code==="23505")return res.status(409).json({error:"This order has already been reviewed."});console.error("Create review error:",error);res.status(500).json({error:"Unable to save your review."});}
+});
+app.get("/api/my/reviews", requireAuth, async (req,res) => {
+  const result=await pool.query("SELECT r.id,r.order_id,r.rating,r.comment,r.created_at,p.full_name AS client_name,o.service_title FROM reviews r LEFT JOIN profiles p ON p.id=r.client_id JOIN orders o ON o.id=r.order_id WHERE r.provider_id=$1 ORDER BY r.created_at DESC LIMIT 100",[req.auth.sub]);
+  const summary=await pool.query("SELECT COALESCE(AVG(rating),0)::numeric(3,2) AS average,COUNT(*)::int AS total FROM reviews WHERE provider_id=$1",[req.auth.sub]);res.json({reviews:result.rows,summary:summary.rows[0]});
+});
+app.get("/api/analytics", requireAuth, async (req,res) => {
+  const [a,b,c,d]=await Promise.all([
+    pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE is_active)::int AS active FROM services WHERE provider_id=$1",[req.auth.sub]),
+    pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE status='completed')::int AS completed,COUNT(*) FILTER (WHERE status IN ('pending','accepted','in_progress'))::int AS open FROM orders WHERE provider_id=$1",[req.auth.sub]),
+    pool.query("SELECT COALESCE(SUM(amount),0)::numeric(12,2) AS total FROM payments WHERE provider_id=$1 AND status='paid'",[req.auth.sub]),
+    pool.query("SELECT COALESCE(AVG(rating),0)::numeric(3,2) AS average,COUNT(*)::int AS total FROM reviews WHERE provider_id=$1",[req.auth.sub])
+  ]);res.json({services:a.rows[0],orders:b.rows[0],earnings:c.rows[0],reviews:d.rows[0]});
+});
+app.get("/api/admin/overview", requireAuth, async (req,res) => {
+  const access=await pool.query("SELECT role FROM users WHERE id=$1",[req.auth.sub]);if(access.rows[0]?.role!=="admin")return res.status(403).json({error:"Administrator access is required."});
+  const [a,b,c,d,e]=await Promise.all([
+    pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE created_at>now()-interval '30 days')::int AS new_30_days FROM users"),
+    pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE is_active)::int AS active FROM services"),
+    pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE status='completed')::int AS completed FROM orders"),
+    pool.query("SELECT COALESCE(SUM(amount),0)::numeric(14,2) AS paid_total,COUNT(*) FILTER (WHERE status='paid')::int AS paid_count FROM payments"),
+    pool.query("SELECT id,email,role,created_at FROM users ORDER BY created_at DESC LIMIT 20")
+  ]);res.json({users:a.rows[0],services:b.rows[0],orders:c.rows[0],payments:d.rows[0],latest_users:e.rows});
 });
 
 app.use((error, _req, res, _next) => {
