@@ -1,4 +1,4 @@
-const CACHE_NAME = "skillconnect-v4";
+const CACHE_NAME = "skillconnect-v5";
 
 const FILES_TO_CACHE = [
   "./",
