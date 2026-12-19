@@ -28,7 +28,7 @@ app.use(cors({
   origin: [FRONTEND_ORIGIN, "http://localhost:3000", "http://127.0.0.1:5500"],
   credentials: true
 }));
-app.use(express.json({ limit: "1mb", verify: (req, _res, buf) => { req.rawBody = Buffer.from(buf); } }));
+app.use(express.json({ limit: "5mb", verify: (req, _res, buf) => { req.rawBody = Buffer.from(buf); } }));
 app.use(cookieParser());
 
 const COOKIE_NAME = "skillconnect_session";
@@ -147,8 +147,42 @@ app.get("/api/auth/me", requireAuth, async (req, res) => {
 });
 
 app.get("/api/profile", requireAuth, async (req, res) => {
-  const result = await pool.query("SELECT * FROM profiles WHERE id=$1", [req.auth.sub]);
+  const result = await pool.query("SELECT id,full_name,country,skills,bio,account_type,portfolio_url,CASE WHEN avatar_data IS NOT NULL THEN '/api/media/avatar/'||id::text ELSE avatar_url END AS avatar_url,updated_at FROM profiles WHERE id=$1", [req.auth.sub]);
   res.json({ profile: result.rows[0] || null });
+});
+
+const allowedImageTypes = new Set(["image/jpeg","image/png","image/webp","image/gif"]);
+function decodeImage(dataUrl) {
+  const match = String(dataUrl || "").match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match || !allowedImageTypes.has(match[1])) return null;
+  const buffer = Buffer.from(match[2], "base64");
+  if (!buffer.length || buffer.length > 2 * 1024 * 1024) return null;
+  return { buffer, mime: match[1] };
+}
+
+app.post("/api/profile/avatar", requireAuth, async (req, res) => {
+  const image = decodeImage(req.body.image);
+  if (!image) return res.status(400).json({ error: "Choose a JPG, PNG, WEBP or GIF image no larger than 2 MB." });
+  await pool.query("UPDATE profiles SET avatar_data=$1,avatar_mime=$2,avatar_url=NULL,updated_at=now() WHERE id=$3", [image.buffer,image.mime,req.auth.sub]);
+  res.json({ avatar_url: "/api/media/avatar/" + req.auth.sub });
+});
+
+app.get("/api/media/avatar/:id", async (req, res) => {
+  const result = await pool.query("SELECT avatar_data,avatar_mime FROM profiles WHERE id=$1", [req.params.id]);
+  const row = result.rows[0];
+  if (!row || !row.avatar_data) return res.sendStatus(404);
+  res.set("Content-Type", row.avatar_mime || "application/octet-stream");
+  res.set("Cache-Control", "public, max-age=300");
+  res.send(row.avatar_data);
+});
+
+app.get("/api/media/portfolio/:id", async (req, res) => {
+  const result = await pool.query("SELECT image_data,image_mime FROM portfolio_items WHERE id=$1", [req.params.id]);
+  const row = result.rows[0];
+  if (!row || !row.image_data) return res.sendStatus(404);
+  res.set("Content-Type", row.image_mime || "application/octet-stream");
+  res.set("Cache-Control", "public, max-age=300");
+  res.send(row.image_data);
 });
 
 app.put("/api/profile", requireAuth, async (req, res) => {
@@ -168,19 +202,19 @@ app.put("/api/profile", requireAuth, async (req, res) => {
 
 app.get("/api/providers", async (_req, res) => {
   const result = await pool.query(
-    "SELECT p.id AS user_id,p.full_name,p.country,p.skills,p.bio,p.portfolio_url,p.avatar_url FROM profiles p WHERE p.account_type='provider' AND (trim(p.full_name) <> '' OR cardinality(p.skills) > 0 OR trim(p.bio) <> '') ORDER BY p.updated_at DESC LIMIT 24"
+    "SELECT p.id AS user_id,p.full_name,p.country,p.skills,p.bio,p.portfolio_url,CASE WHEN p.avatar_data IS NOT NULL THEN '/api/media/avatar/'||p.id::text ELSE p.avatar_url END AS avatar_url FROM profiles p WHERE p.account_type='provider' AND (trim(p.full_name) <> '' OR cardinality(p.skills) > 0 OR trim(p.bio) <> '') ORDER BY p.updated_at DESC LIMIT 24"
   );
   res.json({ providers: result.rows });
 });
 
 app.get("/api/providers/:id", async (req, res) => {
   const result = await pool.query(
-    "SELECT p.id AS user_id,p.full_name,p.country,p.skills,p.bio,p.portfolio_url,p.avatar_url,p.account_type FROM profiles p WHERE p.id=$1 AND p.account_type='provider'",
+    "SELECT p.id AS user_id,p.full_name,p.country,p.skills,p.bio,p.portfolio_url,CASE WHEN p.avatar_data IS NOT NULL THEN '/api/media/avatar/'||p.id::text ELSE p.avatar_url END AS avatar_url,p.account_type FROM profiles p WHERE p.id=$1 AND p.account_type='provider'",
     [req.params.id]
   );
   if (!result.rows[0]) return res.status(404).json({ error: "Provider profile not found." });
   const projects = await pool.query(
-    "SELECT id,title,description,image_url,project_url,created_at FROM portfolio_items WHERE user_id=$1 ORDER BY created_at DESC",
+    "SELECT id,title,description,CASE WHEN image_data IS NOT NULL THEN '/api/media/portfolio/'||id::text ELSE image_url END AS image_url,project_url,created_at FROM portfolio_items WHERE user_id=$1 ORDER BY created_at DESC",
     [req.params.id]
   );
   res.json({ profile: result.rows[0], portfolio: projects.rows });
@@ -198,14 +232,15 @@ app.post("/api/profile/portfolio", requireAuth, async (req, res) => {
   const title = String(req.body.title || "").trim().slice(0,120);
   const description = String(req.body.description || "").trim().slice(0,1200);
   const imageUrl = req.body.image_url ? String(req.body.image_url).trim().slice(0,1000) : null;
+  const image = req.body.image ? decodeImage(req.body.image) : null;
   const projectUrl = req.body.project_url ? String(req.body.project_url).trim().slice(0,1000) : null;
   const validUrl = value => !value || /^https:\/\//i.test(value);
-  if (title.length < 2 || !validUrl(imageUrl) || !validUrl(projectUrl)) {
-    return res.status(400).json({ error: "Enter a project title and use secure https links for images or project URLs." });
+  if (title.length < 2 || !validUrl(imageUrl) || !validUrl(projectUrl) || (req.body.image && !image)) {
+    return res.status(400).json({ error: "Enter a project title, use secure https project links and choose an image no larger than 2 MB." });
   }
   const result = await pool.query(
-    "INSERT INTO portfolio_items(user_id,title,description,image_url,project_url) VALUES($1,$2,$3,$4,$5) RETURNING *",
-    [req.auth.sub,title,description,imageUrl,projectUrl]
+    "INSERT INTO portfolio_items(user_id,title,description,image_url,image_data,image_mime,project_url) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,title,description,project_url,created_at",
+    [req.auth.sub,title,description,image ? null : imageUrl,image ? image.buffer : null,image ? image.mime : null,projectUrl]
   );
   res.status(201).json({ project: result.rows[0] });
 });
