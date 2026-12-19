@@ -5,6 +5,8 @@ const cookieParser = require("cookie-parser");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { Pool } = require("pg");
+const fs = require("fs");
+const path = require("path");
 
 const app = express();
 const PORT = process.env.PORT || 10000;
@@ -66,7 +68,7 @@ app.post("/api/auth/register", async (req, res) => {
   const email = String(req.body.email || "").trim().toLowerCase();
   const password = String(req.body.password || "");
   const accountType = req.body.accountType === "provider" ? "provider" : "client";
-  if (!/^\S+@\S+\.\S+$/.test(email) || password.length < 10) {
+  if (!/^\\S+@\\S+\\.\\S+$/.test(email) || password.length < 10) {
     return res.status(400).json({ error: "Enter a valid email and a password of at least 10 characters." });
   }
   try {
@@ -182,4 +184,15 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: "An unexpected server error occurred." });
 });
 
-app.listen(PORT, "0.0.0.0", () => console.log(`SkillConnect API listening on port ${PORT}`));
+async function start() {
+  const schemaPath = path.join(__dirname, "..", "schema.sql");
+  const schema = fs.readFileSync(schemaPath, "utf8");
+  await pool.query(schema);
+  console.log("SkillConnect database schema initialized.");
+  app.listen(PORT, "0.0.0.0", () => console.log(`SkillConnect API listening on port ${PORT}`));
+}
+
+start().catch(error => {
+  console.error("Startup failed:", error);
+  process.exit(1);
+});
