@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS profiles (
   account_type text NOT NULL DEFAULT 'client' CHECK (account_type IN ('client','provider')),
   portfolio_url text,
   avatar_url text,
+  avatar_data bytea,
+  avatar_mime text,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -28,9 +30,16 @@ CREATE TABLE IF NOT EXISTS portfolio_items (
   title text NOT NULL CHECK (length(trim(title)) BETWEEN 2 AND 120),
   description text NOT NULL DEFAULT '',
   image_url text,
+  image_data bytea,
+  image_mime text,
   project_url text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS avatar_data bytea;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS avatar_mime text;
+ALTER TABLE portfolio_items ADD COLUMN IF NOT EXISTS image_data bytea;
+ALTER TABLE portfolio_items ADD COLUMN IF NOT EXISTS image_mime text;
 
 CREATE INDEX IF NOT EXISTS portfolio_items_user_created_idx ON portfolio_items(user_id, created_at DESC);
 
