@@ -1399,6 +1399,7 @@ async function sendAIMessage() {
 </script>
 
 
+<script>
 async function loadServiceProviders() {
   const directory = document.getElementById("providerDirectory");
   if (!directory || !window.supabase || !supabaseClient) return;
@@ -1449,6 +1450,7 @@ async function loadServiceProviders() {
   });
 }
 
+</script>
 <script>window.addEventListener("load", loadServiceProviders);</script>
 </body>
 </html>
