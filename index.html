@@ -1004,6 +1004,19 @@ nav{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.8vw,
 <script>
 const API_BASE = "https://skillconnect-global.onrender.com";
 
+const passwordInput = document.getElementById("authPassword");
+const passwordToggle = document.getElementById("togglePassword");
+if (passwordInput && passwordToggle) {
+  passwordToggle.addEventListener("click", () => {
+    const show = passwordInput.type === "password";
+    passwordInput.type = show ? "text" : "password";
+    passwordToggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    passwordToggle.setAttribute("aria-pressed", String(show));
+    passwordToggle.title = show ? "Hide password" : "Show password";
+  });
+}
+
+
 async function apiRequest(path, options = {}) {
   const response = await fetch(API_BASE + path, {
     ...options,
@@ -1050,7 +1063,10 @@ apiRequest("/api/auth/me").then(() => updateAuthButtons(true)).catch(() => updat
   <option value="client">Client</option>
   <option value="provider">Service Provider</option>
 </select>
-    <input id="authPassword" type="password" placeholder="Password" style="width:100%; padding:12px; margin:8px 0; box-sizing:border-box;">
+    <div style="position:relative;width:100%;margin:8px 0;">
+    <input id="authPassword" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;padding:12px 48px 12px 12px;box-sizing:border-box;">
+    <button type="button" id="togglePassword" aria-label="Show password" aria-pressed="false" title="Show password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:inherit;padding:8px;cursor:pointer;font-size:18px;line-height:1;">&#128065;</button>
+  </div>
 
     <button onclick="submitAuth()" style="width:100%; padding:12px; margin-top:10px;">Continue</button>
 
