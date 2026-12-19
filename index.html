@@ -625,7 +625,6 @@ section p {
       <a href="#categories">Explore Skills</a>
       <a href="#how">How It Works</a>
       <a href="#join">Join Us</a>
-      <button class="install-btn" id="installBtn" hidden>Install App</button>
     </nav>
     <div class="auth-buttons" id="authButtons">
   <button type="button" onclick="showAuth('login')">Login</button>
@@ -873,34 +872,6 @@ section p {
       if (event.key === "Enter") searchSkills();
       if (event.key === "Escape") document.getElementById("skillSearchResults").style.display = "none";
     });
-
-    let installPrompt;
-
-    const installBtn = document.getElementById("installBtn");
-
-    const isNativeSkillConnectApp = /SkillConnectAndroid/i.test(navigator.userAgent);
-
-    if (isNativeSkillConnectApp) {
-      installBtn.hidden = true;
-    } else {
-      window.addEventListener("beforeinstallprompt", (event) => {
-        event.preventDefault();
-        installPrompt = event;
-        installBtn.hidden = false;
-      });
-
-      installBtn.addEventListener("click", async () => {
-        if (!installPrompt) {
-          alert("Use your browser menu and choose Add to Home screen when available.");
-          return;
-        }
-
-        installPrompt.prompt();
-        await installPrompt.userChoice;
-        installPrompt = null;
-        installBtn.hidden = true;
-      });
-    }
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
