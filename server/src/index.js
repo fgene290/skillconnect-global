@@ -222,7 +222,7 @@ app.get("/api/providers/:id", async (req, res) => {
 
 app.get("/api/profile/portfolio", requireAuth, async (req, res) => {
   const result = await pool.query(
-    "SELECT id,title,description,image_url,project_url,created_at FROM portfolio_items WHERE user_id=$1 ORDER BY created_at DESC",
+    "SELECT id,title,description,CASE WHEN image_data IS NOT NULL THEN '/api/media/portfolio/'||id::text ELSE image_url END AS image_url,project_url,created_at FROM portfolio_items WHERE user_id=$1 ORDER BY created_at DESC",
     [req.auth.sub]
   );
   res.json({ portfolio: result.rows });
