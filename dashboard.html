@@ -53,7 +53,7 @@ const SUPABASE_KEY="sb_publishable_jNxP3HPA4__Y-5SKEpdS3g_-OI2wYmi";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let user=null,profile=null,orders=[];
 const $=id=>document.getElementById(id);
-const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;',"'":"&#39;"}[c]));
+const esc=value=>String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll("\"","&quot;").replaceAll("'","&#39;");
 const money=(v,c)=>new Intl.NumberFormat(undefined,{style:"currency",currency:c||"USD"}).format(Number(v||0));
 function notice(el,msg){$(el).textContent=msg}
 function activate(tab){document.querySelectorAll(".tab-page").forEach(p=>p.classList.add("hidden"));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("page-"+tab)?.classList.remove("hidden");if(location.hash!=="#"+tab)history.replaceState(null,"","#"+tab)}
