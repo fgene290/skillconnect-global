@@ -94,6 +94,7 @@ create index if not exists orders_provider_created_idx on public.orders(provider
 create index if not exists messages_recipient_created_idx on public.messages(recipient_id, created_at desc);
 create index if not exists notifications_user_created_idx on public.notifications(user_id, created_at desc);
 
+alter table public.profiles enable row level security;
 alter table public.services enable row level security;
 alter table public.orders enable row level security;
 alter table public.messages enable row level security;
@@ -103,6 +104,10 @@ alter table public.notifications enable row level security;
 alter table public.payments enable row level security;
 
 -- Remove only policies created by this migration so it can safely be re-run.
+drop policy if exists "profiles admin read all" on public.profiles;
+create policy "profiles admin read all" on public.profiles
+for select using (auth.jwt()->'app_metadata'->>'role' = 'admin');
+
 drop policy if exists "services public and owner read" on public.services;
 drop policy if exists "providers manage own services" on public.services;
 drop policy if exists "orders participants read" on public.orders;
