@@ -861,7 +861,6 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;fl
 
 
 <style id="skillconnect-signed-in-highlight">
-.auth-buttons .signed-dashboard-link{display:inline-flex;align-items:center;padding:10px 15px;border-radius:11px;background:linear-gradient(135deg,#bd650d,#f5a623);color:#fff!important;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 5px 16px #f5a62330}
 .auth-buttons .signed-in-badge{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:11px;background:linear-gradient(135deg,#087f65,#20bd91);border:1px solid #73f0c7;color:#fff;font-size:13px;font-weight:800;box-shadow:0 5px 16px #20bd9133}
 .auth-buttons .signed-in-dot{width:8px;height:8px;border-radius:50%;background:#b8ffe4;box-shadow:0 0 9px #b8ffe4}
 .auth-buttons #logoutBtn{background:linear-gradient(135deg,#34415e,#657493);color:#fff;border:1px solid #ffffff35;border-radius:11px;padding:10px 15px;font-weight:800}
@@ -1250,7 +1249,7 @@ function updateAuthButtons(isSignedIn) {
   const container = document.getElementById("authButtons");
   if (!container) return;
   if (isSignedIn) {
-    container.innerHTML = '<a class="signed-dashboard-link" href="dashboard.html">Dashboard</a><span class="signed-in-badge"><span class="signed-in-dot"></span>Signed in</span><button type="button" id="logoutBtn">Log Out</button>';
+    container.innerHTML = '<span class="signed-in-badge"><span class="signed-in-dot"></span>Signed in</span><button type="button" id="logoutBtn">Log Out</button>';
     document.getElementById("logoutBtn").addEventListener("click", async () => {
       const button = document.getElementById("logoutBtn");
       button.disabled = true;
