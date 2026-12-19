@@ -627,9 +627,9 @@ section p {
       <a href="#join">Join Us</a>
       <button class="install-btn" id="installBtn" hidden>Install App</button>
     </nav>
-    <div class="auth-buttons">
-  <button onclick="showAuth('login')">Login</button>
-  <button onclick="showAuth('signup')">Sign Up</button>
+    <div class="auth-buttons" id="authButtons">
+  <button type="button" onclick="showAuth('login')">Login</button>
+  <button type="button" onclick="showAuth('signup')">Sign Up</button>
     </div>
   </header>
 
@@ -919,6 +919,36 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+
+function updateAuthButtons(session) {
+  const container = document.getElementById("authButtons");
+  if (!container) return;
+
+  if (session && session.user) {
+    container.innerHTML = '<span style="color:#f5f7ff; font-weight:600;">Signed in</span><button type="button" id="logoutBtn">Log Out</button>';
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      const button = document.getElementById("logoutBtn");
+      button.disabled = true;
+      button.textContent = "Logging out...";
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) {
+        button.disabled = false;
+        button.textContent = "Log Out";
+        alert("Unable to log out. Please try again.");
+      }
+    });
+  } else {
+    container.innerHTML = '<button type="button" onclick="showAuth(\'login\')">Login</button><button type="button" onclick="showAuth(\'signup\')">Sign Up</button>';
+  }
+}
+
+supabaseClient.auth.getSession().then(({ data: { session } }) => {
+  updateAuthButtons(session);
+});
+
+supabaseClient.auth.onAuthStateChange((_event, session) => {
+  updateAuthButtons(session);
+});
 </script>
   <div id="authModal" style="display:none; position:fixed; inset:0; background:#0009; z-index:9999; justify-content:center; align-items:center;">
   <div style="background:white; padding:25px; border-radius:15px; width:90%; max-width:380px; color:#101d3a;">
@@ -997,10 +1027,10 @@ async function submitAuth() {
       message.textContent = authMode === "signup"
         ? "Account created! Check your email to confirm."
         : "Login successful!";
-    }
-    if (authMode === "login") {
-  closeAuth();
-  document.getElementById("profileSetup").style.display = "block";
+      if (authMode === "login" && result.data && result.data.session) {
+        closeAuth();
+        document.getElementById("profileSetup").style.display = "block";
+      }
     }
   } catch (error) {
     message.textContent = "Something went wrong. Please try again.";
