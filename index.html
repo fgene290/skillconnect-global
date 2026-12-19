@@ -1001,32 +1001,36 @@ nav{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.8vw,
       });
     }
   </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
-const SUPABASE_URL = "https://dyexenkmuafnduxpnsxg.supabase.co";
-const SUPABASE_KEY = "sb_publishable_jNxP3HPA4__Y-5SKEpdS3g_-OI2wYmi";
+const API_BASE = "https://skillconnect-global.onrender.com";
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+async function apiRequest(path, options = {}) {
+  const response = await fetch(API_BASE + path, {
+    ...options,
+    credentials: "include",
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Request failed. Please try again.");
+  return data;
+}
 
-function updateAuthButtons(session) {
+function updateAuthButtons(isSignedIn) {
   const container = document.getElementById("authButtons");
   if (!container) return;
-
-  if (session && session.user) {
+  if (isSignedIn) {
     container.innerHTML = '<a href="dashboard.html" style="color:#27d7e8;font-weight:700;text-decoration:none;padding:10px 12px;">Dashboard</a><span style="color:#f5f7ff;font-weight:600;">Signed in</span><button type="button" id="logoutBtn">Log Out</button>';
     document.getElementById("logoutBtn").addEventListener("click", async () => {
       const button = document.getElementById("logoutBtn");
       button.disabled = true;
       button.textContent = "Logging out...";
-      const { error } = await supabaseClient.auth.signOut();
-      if (error) {
+      try {
+        await apiRequest("/api/auth/logout", { method: "POST" });
+        updateAuthButtons(false);
+      } catch (error) {
         button.disabled = false;
         button.textContent = "Log Out";
-        alert("Unable to log out. Please try again.");
+        alert(error.message);
       }
     });
   } else {
@@ -1034,13 +1038,7 @@ function updateAuthButtons(session) {
   }
 }
 
-supabaseClient.auth.getSession().then(({ data: { session } }) => {
-  updateAuthButtons(session);
-});
-
-supabaseClient.auth.onAuthStateChange((_event, session) => {
-  updateAuthButtons(session);
-});
+apiRequest("/api/auth/me").then(() => updateAuthButtons(true)).catch(() => updateAuthButtons(false));
 </script>
   <div id="authModal" style="display:none; position:fixed; inset:0; background:#0009; z-index:9999; justify-content:center; align-items:center;">
   <div style="background:white; padding:25px; border-radius:15px; width:90%; max-width:380px; color:#101d3a;">
@@ -1098,34 +1096,16 @@ async function submitAuth() {
   message.textContent = "Please wait...";
 
   try {
-    const result = authMode === "signup"
-      ? await supabaseClient.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              account_type: accountType
-            }
-          }
-        })
-      : await supabaseClient.auth.signInWithPassword({
-          email,
-          password
-        });
-
-    if (result.error) {
-      message.textContent = result.error.message;
-    } else {
-      message.textContent = authMode === "signup"
-        ? "Account created! Check your email to confirm."
-        : "Login successful!";
-      if (authMode === "login" && result.data && result.data.session) {
-        closeAuth();
-        document.getElementById("profileSetup").style.display = "block";
-      }
-    }
+    await apiRequest(authMode === "signup" ? "/api/auth/register" : "/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify(authMode === "signup" ? { email, password, accountType } : { email, password })
+    });
+    message.textContent = authMode === "signup" ? "Account created successfully!" : "Login successful!";
+    updateAuthButtons(true);
+    closeAuth();
+    document.getElementById("profileSetup").style.display = "block";
   } catch (error) {
-    message.textContent = "Something went wrong. Please try again.";
+    message.textContent = error.message;
   }
 }
 
@@ -1152,14 +1132,6 @@ async function submitAuth() {
 async function saveProfile() {
   const message = document.getElementById("profileMessage");
 
-  const { data: { user }, error: sessionError } =
-    await supabaseClient.auth.getUser();
-
-  if (sessionError || !user) {
-    message.textContent = "Please log in first.";
-    return;
-  }
-
   const fullName = document.getElementById("profileName").value.trim();
   const country = document.getElementById("profileCountry").value.trim();
   const skills = document.getElementById("profileSkills").value
@@ -1174,21 +1146,18 @@ async function saveProfile() {
   }
 
   message.textContent = "Saving profile...";
-
-  const { error } = await supabaseClient
-    .from("profiles")
-    .upsert({
-      id: user.id,
-      full_name: fullName,
-      country: country,
-      skills: skills,
-      bio: bio,
-      account_type: user.user_metadata?.account_type || "client"
+  try {
+    await apiRequest("/api/profile", {
+      method: "PUT",
+      body: JSON.stringify({ full_name: fullName, country, skills, bio })
     });
+    message.textContent = "Profile saved successfully!";
+  } catch (error) {
+    message.textContent = error.message;
+  }
+}
 
-  message.textContent = error
-    ? "Error: " + error.message
-    : "Profile saved successfully!";
+
 }
 </script>
 
