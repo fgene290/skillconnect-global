@@ -46,7 +46,7 @@ function makeToken(user) {
 
 function requireAuth(req, res, next) {
   const authorization = String(req.headers.authorization || "");
-  const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
+  const bearer = authorization.match(/^Bearer\s+(.+)$/i);
   const token = bearer ? bearer[1] : req.cookies[COOKIE_NAME];
   if (!token) return res.status(401).json({ error: "Please sign in." });
   try {
