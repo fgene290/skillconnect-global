@@ -73,6 +73,60 @@ main{padding-top:64px;padding-bottom:70px}
 .note{background:linear-gradient(100deg,#172440,#20204b);border:1px solid #344466;border-radius:15px;color:#c9d6ed;padding:20px}
 @media(max-width:600px){main{padding-top:42px}.services{gap:14px}.service{padding:22px 18px}}
 </style>
+<style id="skillconnect-responsive-layout">
+
+/* RESPONSIVE LAYOUT: phones, tablets, laptops, desktops and orientation changes */
+*,*::before,*::after{box-sizing:border-box}
+html{width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%}
+body{width:100%;min-width:0;overflow-x:hidden}
+img,video,iframe,svg{max-width:100%;height:auto}
+button,input,select,textarea{max-width:100%;font:inherit}
+main{width:100%;max-width:1200px;margin-inline:auto;padding-left:clamp(16px,4vw,48px);padding-right:clamp(16px,4vw,48px)}
+header{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+nav{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.8vw,24px);flex-wrap:wrap;min-width:0}
+.hero{padding-left:clamp(18px,6vw,90px);padding-right:clamp(18px,6vw,90px)}
+.hero h1,.intro h1{font-size:clamp(27px,4.4vw,54px);overflow-wrap:anywhere}
+.hero p,.intro p{max-width: min(100%, 720px);margin-left:auto;margin-right:auto}
+.categories,.steps,.featured-services-grid,.provider-grid,.services{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:clamp(12px,1.8vw,22px)}
+.category,.step,.service,.featured-service,.provider-card{min-width:0;height:100%;overflow-wrap:anywhere}
+.category{align-items:center}
+.section{padding-left:clamp(16px,5vw,72px);padding-right:clamp(16px,5vw,72px)}
+.search-box{width:min(100%,680px)}
+.search-box input{width:100%;min-width:0}
+#authModal{padding:12px}
+#authModal>div{width:min(100%,480px);max-width:100%;max-height:90dvh;overflow:auto}
+.footer-links{gap:12px 22px}
+@media(max-width:700px){
+ header{justify-content:center;text-align:center;padding:14px 16px}
+ header nav{width:100%;order:3}
+ .auth-buttons{justify-content:center;flex-wrap:wrap;margin:4px 0}
+ .hero{padding-top:clamp(55px,12vw,78px);padding-bottom:clamp(55px,12vw,78px)}
+ .section{padding-top:44px;padding-bottom:44px}
+ .categories,.steps,.featured-services-grid,.provider-grid,.services{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .category{gap:10px;padding:16px 12px}
+ .category .symbol{flex-basis:44px;width:44px;font-size:28px}
+ main{padding-top:38px;padding-bottom:48px}
+}
+@media(max-width:420px){
+ .categories,.steps,.featured-services-grid,.provider-grid,.services{grid-template-columns:minmax(0,1fr)}
+ .category{min-height:unset}
+ .search-box{flex-direction:column}
+ .search-box button,.search-box .primary-btn{width:100%}
+ .service{padding:20px 16px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .hero{padding-top:38px;padding-bottom:38px}
+ .section{padding-top:32px;padding-bottom:32px}
+ header{padding-top:10px;padding-bottom:10px}
+}
+@media(min-width:1200px){
+ .categories,.steps,.featured-services-grid,.provider-grid,.services{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+</style>
 </head>
 <body>
   <header>
