@@ -701,6 +701,77 @@ nav{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.8vw,
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+
+/* SKILL CARD CAPTION READABILITY FIX */
+#categories .category {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-content: stretch;
+  column-gap: 14px;
+  row-gap: 4px;
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-align: left;
+}
+#categories .category .symbol {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 54px;
+  min-width: 54px;
+  height: 58px;
+  margin: 0;
+}
+#categories .category h3 {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: clamp(15px, 1.35vw, 18px);
+  line-height: 1.3;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+#categories .category p {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+@media (max-width: 700px) {
+  #categories .category {
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 16px 12px;
+  }
+  #categories .category .symbol {
+    width: 44px;
+    min-width: 44px;
+    height: 50px;
+    font-size: 26px;
+  }
+  #categories .category h3 { font-size: 15px; }
+  #categories .category p { font-size: 12px; }
+}
+@media (max-width: 420px) {
+  #categories .category {
+    grid-template-columns: 50px minmax(0, 1fr);
+    padding: 16px;
+  }
+  #categories .category .symbol {
+    width: 50px;
+    min-width: 50px;
+    height: 54px;
+  }
+}
+
 </style>
 </head>
 
