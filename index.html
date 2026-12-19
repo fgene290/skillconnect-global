@@ -1248,10 +1248,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 async function apiRequest(path, options = {}) {
+  const token = localStorage.getItem("skillconnect_token");
   const response = await fetch(API_BASE + path, {
     ...options,
     credentials: "include",
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(options.headers || {}) }
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Request failed. Please try again.");
@@ -1269,6 +1270,7 @@ function updateAuthButtons(isSignedIn) {
       button.textContent = "Logging out...";
       try {
         await apiRequest("/api/auth/logout", { method: "POST" });
+        localStorage.removeItem("skillconnect_token");
         updateAuthButtons(false);
       } catch (error) {
         button.disabled = false;
@@ -1423,6 +1425,7 @@ async function submitAuth() {
         ? { email, password, accountType, fullName, country }
         : { email, password })
     });
+    if (data.token) localStorage.setItem("skillconnect_token", data.token);
     message.textContent = signup ? "Account created successfully!" : "Login successful!";
     if (signup) {
       document.getElementById("profileName").value = fullName;
