@@ -124,7 +124,13 @@ app.post("/api/auth/login", async (req, res) => {
 });
 
 app.post("/api/auth/logout", (_req, res) => {
-  res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: undefined });
+  // Expire the session using the same cross-site cookie attributes used at login.
+  res.cookie(COOKIE_NAME, "", {
+    ...cookieOptions,
+    maxAge: 0,
+    expires: new Date(0)
+  });
+  res.set("Cache-Control", "no-store");
   res.json({ success: true });
 });
 
