@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d1c">
+<title>Design Studio | SkillConnect</title>
+<style>
+:root{color-scheme:dark;--bg:#080d1c;--panel:#121d34;--line:#304363;--muted:#b4c1d9;--cyan:#27d7e8;--purple:#8b5cf6;--pink:#f05ca8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#282052 0,transparent 38%),var(--bg);color:#f7f8ff;font:15px/1.5 Inter,Arial,sans-serif}header{padding:15px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#080d1ceF;border-bottom:1px solid var(--line)}a{color:var(--cyan);text-decoration:none}.brand{font-size:21px;font-weight:850;color:white}.brand span{color:var(--cyan)}main{max-width:1280px;margin:auto;padding:25px 18px 55px}.intro{margin-bottom:20px}.intro h1{font-size:clamp(26px,4vw,38px);margin:0}.intro p{color:var(--muted);margin:4px 0}.studio{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}.tools,.workspace{background:linear-gradient(145deg,#172440,#10182d);border:1px solid var(--line);border-radius:18px;padding:18px}.tools h2{font-size:17px;margin:0 0 12px}.group{padding-bottom:15px;margin-bottom:15px;border-bottom:1px solid #304363}.group:last-child{border:0;margin:0;padding:0}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:12px;color:var(--muted);font-weight:700}input,select,textarea,button{font:inherit}input[type=text],select,input[type=number]{width:100%;padding:10px 11px;background:#091326;border:1px solid #405477;border-radius:9px;color:white}input[type=color]{width:100%;height:40px;padding:3px;border:1px solid #405477;background:#091326;border-radius:9px}input[type=file]{width:100%;color:var(--muted);font-size:12px}.btn{border:0;border-radius:10px;padding:10px 13px;background:linear-gradient(110deg,var(--cyan),var(--purple));color:#07111f;font-weight:800;cursor:pointer}.btn.secondary{background:#243653;color:white;border:1px solid #405477}.btn:active{transform:scale(.98)}.button-row{display:flex;gap:8px;flex-wrap:wrap}.button-row .btn{flex:1}.workspace-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.workspace-head strong{font-size:16px}.canvas-wrap{min-height:380px;display:grid;place-items:center;padding:18px;background:#080e1c;border:1px dashed #405477;border-radius:14px;overflow:auto}canvas{display:block;max-width:100%;height:auto;max-height:70vh;object-fit:contain;background:white;box-shadow:0 15px 45px #0007;touch-action:pan-y}.tip{color:var(--muted);font-size:12px;margin:12px 0 0}.notice{margin-top:12px;color:#a8f0d1;font-size:13px;min-height:20px}.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.presets button{text-align:left}.footer-note{color:var(--muted);font-size:12px;margin-top:16px}@media(max-width:760px){.studio{grid-template-columns:1fr}.tools{order:2}.workspace{order:1}.canvas-wrap{min-height:280px;padding:10px}.tools{padding:15px}}@media(min-width:1000px){.tools{position:sticky;top:14px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="index.html">Skill<span>Connect</span> Design Studio</a><a href="graphic-design.html">← Graphic Design services</a></header>
+<main>
+<section class="intro"><h1>Create your design</h1><p>Choose a canvas, add text and shapes, upload an image, then export your design as a PNG.</p></section>
+<div class="studio">
+<aside class="tools">
+<div class="group"><h2>1. Choose a design</h2><div class="presets">
+<button class="btn secondary" data-template="logo">🎨 Logo</button>
+<button class="btn secondary" data-template="flyer">📄 Flyer</button>
+<button class="btn secondary" data-template="poster">🖼️ Poster</button>
+<button class="btn secondary" data-template="social">📱 Social post</button>
+<button class="btn secondary" data-template="business">💳 Business card</button>
+<button class="btn secondary" data-template="blank">＋ Blank</button>
+</div></div>
+<div class="group"><h2>2. Add content</h2>
+<div class="field"><label for="textInput">Your text</label><input id="textInput" type="text" maxlength="90" placeholder="Type your headline"></div>
+<div class="field"><label for="textColor">Text colour</label><input id="textColor" type="color" value="#14213d"></div>
+<div class="field"><label for="fontSize">Text size</label><input id="fontSize" type="number" min="12" max="160" value="42"></div>
+<button class="btn" id="addText">Add text to design</button>
+<div class="field"><label for="imageUpload">Upload an image or logo</label><input id="imageUpload" type="file" accept="image/png,image/jpeg,image/webp"></div>
+<div class="field"><label for="shapeColor">Shape colour</label><input id="shapeColor" type="color" value="#27d7e8"></div>
+<button class="btn secondary" id="addShape">Add colour block</button>
+</div>
+<div class="group"><h2>3. Customize canvas</h2>
+<div class="field"><label for="backgroundColor">Background colour</label><input id="backgroundColor" type="color" value="#ffffff"></div>
+<div class="field"><label for="canvasSize">Canvas size</label><select id="canvasSize"><option value="square">Square · 1080 × 1080</option><option value="portrait">Portrait · 1080 × 1350</option><option value="story">Story · 1080 × 1920</option><option value="landscape">Landscape · 1200 × 675</option><option value="card">Business card · 1050 × 600</option></select></div>
+<button class="btn secondary" id="applyBackground">Apply background</button>
+</div>
+<div class="group"><h2>4. Finish</h2><div class="button-row"><button class="btn secondary" id="undo">Undo</button><button class="btn secondary" id="clear">Clear</button></div><div style="margin-top:9px"><button class="btn" id="download" style="width:100%">Download PNG</button></div><p class="tip">Tip: tap a text or block on the canvas to select it, then drag it to reposition it.</p><p class="notice" id="message" role="status"></p></div>
+<p class="footer-note">Your work is created in this browser. Download your design to keep a copy.</p>
+</aside>
+<section class="workspace">
+<div class="workspace-head"><strong id="canvasLabel">Square design · 1080 × 1080</strong><span class="tip">Design preview</span></div>
+<div class="canvas-wrap"><canvas id="designCanvas" width="1080" height="1080" aria-label="Editable design canvas"></canvas></div>
+</section>
+</div>
+</main>
+<script>
+const canvas=document.getElementById("designCanvas"),ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);let objects=[],selected=-1,history=[],background="#ffffff",drag=null;
+const sizes={square:[1080,1080],portrait:[1080,1350],story:[1080,1920],landscape:[1200,675],card:[1050,600]};
+function saveHistory(){history.push(JSON.stringify({objects,background,width:canvas.width,height:canvas.height}));if(history.length>30)history.shift()}
+function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle=background;ctx.fillRect(0,0,canvas.width,canvas.height);objects.forEach((o,i)=>{if(o.type==="text"){ctx.fillStyle=o.color;ctx.font="800 "+o.size+"px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(o.text,o.x,o.y,canvas.width*.88)}else if(o.type==="shape"){ctx.fillStyle=o.color;ctx.fillRect(o.x,o.y,o.w,o.h)}else if(o.type==="image"&&o.image){ctx.drawImage(o.image,o.x,o.y,o.w,o.h)}if(i===selected){ctx.save();ctx.strokeStyle="#8b5cf6";ctx.lineWidth=5;ctx.setLineDash([14,10]);ctx.strokeRect(o.x-(o.type==="text"?Math.min(canvas.width*.9,o.text.length*o.size*.55)/2:0),o.y-(o.type==="text"?o.size:0),o.type==="text"?Math.min(canvas.width*.9,o.text.length*o.size*.55):o.w,o.type==="text"?o.size*1.5:o.h);ctx.restore()}})}
+function setSize(key){const [w,h]=sizes[key];canvas.width=w;canvas.height=h;$("canvasLabel").textContent=key.charAt(0).toUpperCase()+key.slice(1)+" design · "+w+" × "+h;draw()}
+function addText(value){const text=value.trim();if(!text){$("message").textContent="Type some text first.";return}saveHistory();objects.push({type:"text",text,color:$("textColor").value,size:Math.min(160,Math.max(12,Number($("fontSize").value)||42)),x:canvas.width/2,y:canvas.height/2});selected=objects.length-1;draw();$("message").textContent="Text added. Tap and drag it to position."}
+$("addText").onclick=()=>addText($("textInput").value);
+$("addShape").onclick=()=>{saveHistory();objects.push({type:"shape",x:canvas.width*.12,y:canvas.height*.68,w:canvas.width*.76,h:Math.max(70,canvas.height*.1),color:$("shapeColor").value});selected=objects.length-1;draw();$("message").textContent="Colour block added. Drag it to reposition."};
+$("applyBackground").onclick=()=>{saveHistory();background=$("backgroundColor").value;draw();$("message").textContent="Background updated."};
+$("canvasSize").onchange=e=>{saveHistory();setSize(e.target.value)};
+$("imageUpload").onchange=e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(file.size>8*1024*1024){$("message").textContent="Please choose an image smaller than 8 MB.";e.target.value="";return}const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{saveHistory();const scale=Math.min(canvas.width*.65/img.width,canvas.height*.65/img.height,1);objects.push({type:"image",image:img,x:(canvas.width-img.width*scale)/2,y:(canvas.height-img.height*scale)/2,w:img.width*scale,h:img.height*scale});selected=objects.length-1;draw();$("message").textContent="Image added. Drag it to reposition."};img.src=reader.result};reader.readAsDataURL(file)};
+function template(key){saveHistory();objects=[];selected=-1;const presets={logo:{size:"square",bg:"#f4f7ff",text:"YOUR BRAND",color:"#172554",font:90,y:.5},flyer:{size:"portrait",bg:"#fff4e8",text:"YOUR BIG IDEA",color:"#173b65",font:92,y:.38},poster:{size:"portrait",bg:"#101d3a",text:"MAKE IT HAPPEN",color:"#ffffff",font:88,y:.42},social:{size:"square",bg:"#fce7f3",text:"HELLO, WORLD!",color:"#831843",font:92,y:.42},business:{size:"card",bg:"#101d3a",text:"YOUR BUSINESS",color:"#ffffff",font:72,y:.48},blank:{size:"square",bg:"#ffffff",text:"",color:"#172554",font:64,y:.5}};const p=presets[key];$("canvasSize").value=p.size;setSize(p.size);background=p.bg;$("backgroundColor").value=p.bg;if(p.text){objects.push({type:"text",text:p.text,color:p.color,size:p.font,x:canvas.width/2,y:canvas.height*p.y});objects.push({type:"text",text:"Add your details here",color:p.color,size:32,x:canvas.width/2,y:canvas.height*(p.y+.12)})}draw();$("message").textContent="Template ready. Add your own text, colours and images."}
+document.querySelectorAll("[data-template]").forEach(b=>b.onclick=()=>template(b.dataset.template));
+$("undo").onclick=()=>{if(!history.length){$("message").textContent="Nothing to undo.";return}const state=JSON.parse(history.pop());objects=state.objects; background=state.background;canvas.width=state.width;canvas.height=state.height;selected=-1;draw();$("message").textContent="Last change undone."};
+$("clear").onclick=()=>{saveHistory();objects=[];selected=-1;draw();$("message").textContent="Canvas cleared."};
+$("download").onclick=()=>{selected=-1;draw();const a=document.createElement("a");a.download="skillconnect-design.png";a.href=canvas.toDataURL("image/png");a.click();$("message").textContent="Your PNG export is ready."};
+function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+function hit(p,o){if(o.type==="text")return Math.abs(p.x-o.x)<Math.max(100,o.text.length*o.size*.28)&&Math.abs(p.y-o.y)<o.size;return p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h}
+canvas.addEventListener("pointerdown",e=>{const p=point(e);selected=-1;for(let i=objects.length-1;i>=0;i--)if(hit(p,objects[i])){selected=i;drag={x:p.x-objects[i].x,y:p.y-objects[i].y};canvas.setPointerCapture(e.pointerId);break}draw()});
+canvas.addEventListener("pointermove",e=>{if(drag&&selected>=0){const p=point(e),o=objects[selected];o.x=p.x-drag.x;o.y=p.y-drag.y;draw()}});
+canvas.addEventListener("pointerup",()=>{drag=null});canvas.addEventListener("pointercancel",()=>{drag=null});
+template("logo");
+</script>
+</body>
+</html>
