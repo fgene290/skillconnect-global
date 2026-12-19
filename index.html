@@ -1017,7 +1017,7 @@ function updateAuthButtons(session) {
   if (!container) return;
 
   if (session && session.user) {
-    container.innerHTML = '<span style="color:#f5f7ff; font-weight:600;">Signed in</span><button type="button" id="logoutBtn">Log Out</button>';
+    container.innerHTML = '<a href="dashboard.html" style="color:#27d7e8;font-weight:700;text-decoration:none;padding:10px 12px;">Dashboard</a><span style="color:#f5f7ff;font-weight:600;">Signed in</span><button type="button" id="logoutBtn">Log Out</button>';
     document.getElementById("logoutBtn").addEventListener("click", async () => {
       const button = document.getElementById("logoutBtn");
       button.disabled = true;
@@ -1182,7 +1182,8 @@ async function saveProfile() {
       full_name: fullName,
       country: country,
       skills: skills,
-      bio: bio
+      bio: bio,
+      account_type: user.user_metadata?.account_type || "client"
     });
 
   message.textContent = error
