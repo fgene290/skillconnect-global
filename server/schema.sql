@@ -117,3 +117,5 @@ CREATE INDEX IF NOT EXISTS orders_client_created_idx ON orders(client_id, create
 CREATE INDEX IF NOT EXISTS orders_provider_created_idx ON orders(provider_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS messages_recipient_created_idx ON messages(recipient_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications(user_id, created_at DESC);
+
+CREATE UNIQUE INDEX IF NOT EXISTS payments_gateway_reference_unique ON payments(gateway_reference) WHERE gateway_reference IS NOT NULL;
