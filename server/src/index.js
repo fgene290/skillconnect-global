@@ -697,6 +697,147 @@ app.get("/api/analytics", requireAuth, async (req,res) => {
     pool.query("SELECT COALESCE(AVG(rating),0)::numeric(3,2) AS average,COUNT(*)::int AS total FROM reviews WHERE provider_id=$1",[req.auth.sub])
   ]);res.json({services:a.rows[0],orders:b.rows[0],earnings:c.rows[0],reviews:d.rows[0]});
 });
+
+
+// Customer protection workflows. Paystack payments are confirmed here, but funds
+// are not held in escrow by this application; refunds must be processed at the gateway.
+async function isAdmin(userId) {
+ const r=await pool.query("SELECT role FROM users WHERE id=$1",[userId]);
+ return r.rows[0]?.role==="admin";
+}
+app.get("/api/protection",requireAuth,async(req,res)=>{
+ const rows=await pool.query(
+  `SELECT p.id AS payment_id,p.order_id,p.amount,p.currency,p.status AS payment_status,p.gateway_reference,
+          o.service_title,o.status AS order_status,o.client_id,o.provider_id,
+          CASE WHEN p.status='paid' AND o.status IN ('completed','cancelled') THEN 'payment_confirmed_order_closed'
+               WHEN p.status='paid' THEN 'payment_confirmed_work_protection'
+               WHEN p.status='refunded' THEN 'refund_recorded'
+               ELSE 'awaiting_payment' END AS protection_status,
+          (SELECT rr.status FROM refund_requests rr WHERE rr.payment_id=p.id ORDER BY rr.created_at DESC LIMIT 1) AS refund_status
+   FROM payments p JOIN orders o ON o.id=p.order_id
+   WHERE o.client_id=$1 OR o.provider_id=$1 ORDER BY p.created_at DESC LIMIT 100`,
+  [req.auth.sub]);
+ res.json({payments:rows.rows,escrow_enabled:false,notice:"SkillConnect confirms payment status and tracks disputes. Paystack currently processes payments; funds are not held in SkillConnect escrow."});
+});
+app.post("/api/orders/:id/cancellation",requireAuth,async(req,res)=>{
+ const reason=String(req.body.reason||"").trim().slice(0,1500);
+ if(reason.length<10)return res.status(400).json({error:"Explain the cancellation reason in at least 10 characters."});
+ const order=(await pool.query("SELECT * FROM orders WHERE id=$1 AND (client_id=$2 OR provider_id=$2)",[req.params.id,req.auth.sub])).rows[0];
+ if(!order)return res.status(404).json({error:"Order not found."});
+ if(["completed","cancelled"].includes(order.status))return res.status(400).json({error:"This order is already closed."});
+ try{
+  const result=await pool.query("INSERT INTO cancellation_requests(order_id,requester_id,reason) VALUES($1,$2,$3) RETURNING *",[order.id,req.auth.sub,reason]);
+  const other=order.client_id===req.auth.sub?order.provider_id:order.client_id;
+  await createNotification(pool,other,"Order cancellation requested","A participant requested cancellation of "+order.service_title+". Please review it in Protection Centre.","dashboard.html#protection");
+  res.status(201).json({request:result.rows[0]});
+ }catch(error){if(error.code==="23505")return res.status(409).json({error:"There is already a pending cancellation request for this order."});throw error;}
+});
+app.get("/api/cancellations",requireAuth,async(req,res)=>{
+ const rows=await pool.query(
+  `SELECT c.*,o.service_title,o.status AS order_status,o.client_id,o.provider_id,p.full_name AS requester_name
+   FROM cancellation_requests c JOIN orders o ON o.id=c.order_id LEFT JOIN profiles p ON p.id=c.requester_id
+   WHERE o.client_id=$1 OR o.provider_id=$1 ORDER BY c.created_at DESC LIMIT 100`,[req.auth.sub]);
+ res.json({requests:rows.rows});
+});
+app.post("/api/cancellations/:id/respond",requireAuth,async(req,res)=>{
+ const decision=String(req.body.decision||"");const note=String(req.body.note||"").trim().slice(0,1000);
+ if(!["approved","declined"].includes(decision))return res.status(400).json({error:"Choose approve or decline."});
+ const db=await pool.connect();
+ try{
+  await db.query("BEGIN");
+  const found=await db.query("SELECT c.*,o.client_id,o.provider_id,o.status AS order_status,o.service_title FROM cancellation_requests c JOIN orders o ON o.id=c.order_id WHERE c.id=$1 FOR UPDATE OF c,o",[req.params.id]);
+  const row=found.rows[0];
+  if(!row||![row.client_id,row.provider_id].includes(req.auth.sub)||row.requester_id===req.auth.sub){await db.query("ROLLBACK");return res.status(404).json({error:"Pending request not found for the other participant."});}
+  if(row.status!=="pending"||["completed","cancelled"].includes(row.order_status)){await db.query("ROLLBACK");return res.status(409).json({error:"This cancellation request can no longer be changed."});}
+  await db.query("UPDATE cancellation_requests SET status=$1,response_note=$2,responder_id=$3,updated_at=now() WHERE id=$4",[decision,note,req.auth.sub,row.id]);
+  if(decision==="approved"){
+   await db.query("UPDATE orders SET status='cancelled',updated_at=now() WHERE id=$1",[row.order_id]);
+   await db.query("INSERT INTO order_events(order_id,actor_id,status,note) VALUES($1,$2,'cancelled',$3)",[row.order_id,req.auth.sub,"Cancellation approved: "+(note||row.reason)]);
+  }
+  const other=row.requester_id;
+  await createNotification(db,other,"Cancellation request "+decision,"Your request for "+row.service_title+" was "+decision+".","dashboard.html#protection");
+  await db.query("COMMIT");res.json({success:true,status:decision});
+ }catch(error){await db.query("ROLLBACK");console.error("Cancellation response:",error);res.status(500).json({error:"Unable to update cancellation request."});}finally{db.release();}
+});
+app.post("/api/orders/:id/refunds",requireAuth,async(req,res)=>{
+ const reason=String(req.body.reason||"").trim().slice(0,1500);
+ if(reason.length<10)return res.status(400).json({error:"Explain the refund reason in at least 10 characters."});
+ const payment=(await pool.query("SELECT p.*,o.client_id,o.status AS order_status FROM payments p JOIN orders o ON o.id=p.order_id WHERE p.order_id=$1 AND o.client_id=$2",[req.params.id,req.auth.sub])).rows[0];
+ if(!payment)return res.status(404).json({error:"Paid order not found for this client."});
+ if(payment.status!=="paid")return res.status(400).json({error:"A refund request requires a confirmed payment."});
+ try{
+  const result=await pool.query("INSERT INTO refund_requests(order_id,payment_id,requester_id,reason) VALUES($1,$2,$3,$4) RETURNING *",[payment.order_id,payment.id,req.auth.sub,reason]);
+  await createNotification(pool,payment.provider_id,"Refund request opened","A client has requested a refund. Review the order and respond through Support.","dashboard.html#protection");
+  res.status(201).json({request:result.rows[0],message:"Refund request submitted for review. This does not issue a refund automatically."});
+ }catch(error){if(error.code==="23505")return res.status(409).json({error:"An open refund request already exists for this payment."});throw error;}
+});
+app.get("/api/refunds",requireAuth,async(req,res)=>{
+ const admin=await isAdmin(req.auth.sub);
+ const rows=await pool.query(
+  `SELECT r.*,o.service_title,o.client_id,o.provider_id,p.amount,p.currency,p.status AS payment_status,
+          u.email AS requester_email
+   FROM refund_requests r JOIN orders o ON o.id=r.order_id JOIN payments p ON p.id=r.payment_id
+   JOIN users u ON u.id=r.requester_id
+   WHERE $2::boolean OR o.client_id=$1 OR o.provider_id=$1 ORDER BY r.created_at DESC LIMIT 150`,[req.auth.sub,admin]);
+ res.json({requests:rows.rows});
+});
+app.patch("/api/refunds/:id",requireAuth,async(req,res)=>{
+ if(!(await isAdmin(req.auth.sub)))return res.status(403).json({error:"Administrator review is required."});
+ const status=String(req.body.status||"");const note=String(req.body.note||"").trim().slice(0,1200);
+ if(!["approved_pending_gateway","declined","refunded"].includes(status))return res.status(400).json({error:"Invalid refund decision."});
+ const db=await pool.connect();
+ try{
+  await db.query("BEGIN");
+  const found=await db.query("SELECT r.*,p.status AS payment_status,o.service_title FROM refund_requests r JOIN payments p ON p.id=r.payment_id JOIN orders o ON o.id=r.order_id WHERE r.id=$1 FOR UPDATE OF r,p",[req.params.id]);
+  const row=found.rows[0];if(!row){await db.query("ROLLBACK");return res.status(404).json({error:"Refund request not found."});}
+  if(status==="refunded"&&row.status!=="approved_pending_gateway"){await db.query("ROLLBACK");return res.status(409).json({error:"Approve the request first, then confirm the gateway refund has actually completed."});}
+  if(status==="refunded")await db.query("UPDATE payments SET status='refunded',updated_at=now() WHERE id=$1",[row.payment_id]);
+  await db.query("UPDATE refund_requests SET status=$1,admin_note=$2,reviewed_by=$3,updated_at=now() WHERE id=$4",[status,note,req.auth.sub,row.id]);
+  await createNotification(db,row.requester_id,"Refund request updated","Your refund request for "+row.service_title+" is now "+status.replaceAll("_"," ")+".","dashboard.html#protection");
+  await db.query("COMMIT");res.json({success:true,status});
+ }catch(error){await db.query("ROLLBACK");console.error("Refund review:",error);res.status(500).json({error:"Unable to update refund request."});}finally{db.release();}
+});
+app.post("/api/support/cases",requireAuth,async(req,res)=>{
+ const category=String(req.body.category||"other"),subject=String(req.body.subject||"").trim().slice(0,160),description=String(req.body.description||"").trim().slice(0,5000),evidence=String(req.body.evidence_url||"").trim().slice(0,1000),orderId=req.body.order_id||null;
+ if(!["payment","order","dispute","account","other"].includes(category)||subject.length<4||description.length<10|| (evidence&&!/^https:\/\//i.test(evidence)))return res.status(400).json({error:"Check the category, subject, description and secure evidence link."});
+ if(orderId){const access=await pool.query("SELECT id FROM orders WHERE id=$1 AND (client_id=$2 OR provider_id=$2)",[orderId,req.auth.sub]);if(!access.rows[0])return res.status(404).json({error:"Related order not found."});}
+ const result=await pool.query("INSERT INTO support_cases(user_id,order_id,category,subject,description,evidence_url,priority) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[req.auth.sub,orderId,category,subject,description,evidence,category==="dispute"||category==="payment"?"high":"normal"]);
+ res.status(201).json({case:result.rows[0]});
+});
+app.get("/api/support/cases",requireAuth,async(req,res)=>{
+ const admin=await isAdmin(req.auth.sub);
+ const rows=await pool.query(
+  `SELECT c.*,u.email AS user_email,o.service_title FROM support_cases c JOIN users u ON u.id=c.user_id
+   LEFT JOIN orders o ON o.id=c.order_id WHERE $2::boolean OR c.user_id=$1 ORDER BY c.updated_at DESC LIMIT 150`,[req.auth.sub,admin]);
+ res.json({cases:rows.rows,is_admin:admin});
+});
+app.get("/api/support/cases/:id/messages",requireAuth,async(req,res)=>{
+ const admin=await isAdmin(req.auth.sub);
+ const access=await pool.query("SELECT id FROM support_cases WHERE id=$1 AND (user_id=$2 OR $3::boolean)",[req.params.id,req.auth.sub,admin]);
+ if(!access.rows[0])return res.status(404).json({error:"Support case not found."});
+ const rows=await pool.query("SELECT m.*,u.email AS sender_email FROM support_case_messages m JOIN users u ON u.id=m.sender_id WHERE m.case_id=$1 ORDER BY m.created_at",[req.params.id]);
+ res.json({messages:rows.rows});
+});
+app.post("/api/support/cases/:id/messages",requireAuth,async(req,res)=>{
+ const body=String(req.body.body||"").trim().slice(0,4000);if(!body)return res.status(400).json({error:"Write a message first."});
+ const admin=await isAdmin(req.auth.sub);
+ const found=await pool.query("SELECT id,user_id,subject FROM support_cases WHERE id=$1 AND (user_id=$2 OR $3::boolean)",[req.params.id,req.auth.sub,admin]);
+ if(!found.rows[0])return res.status(404).json({error:"Support case not found."});
+ const row=found.rows[0];const saved=await pool.query("INSERT INTO support_case_messages(case_id,sender_id,body) VALUES($1,$2,$3) RETURNING *",[row.id,req.auth.sub,body]);
+ if(admin)await createNotification(pool,row.user_id,"Support replied","There is an update to your support case: "+row.subject,"dashboard.html#protection");
+ else await createNotification(pool,req.auth.sub,"Support message sent","Your reply was added to case "+row.id,"dashboard.html#protection");
+ res.status(201).json({message:saved.rows[0]});
+});
+app.patch("/api/support/cases/:id",requireAuth,async(req,res)=>{
+ if(!(await isAdmin(req.auth.sub)))return res.status(403).json({error:"Administrator access is required."});
+ const status=String(req.body.status||"");const priority=String(req.body.priority||"normal");
+ if(!["open","in_review","waiting_for_user","resolved","closed"].includes(status)||!["normal","high"].includes(priority))return res.status(400).json({error:"Invalid case status or priority."});
+ const result=await pool.query("UPDATE support_cases SET status=$1,priority=$2,assigned_to=$3,updated_at=now() WHERE id=$4 RETURNING *",[status,priority,req.auth.sub,req.params.id]);
+ if(!result.rows[0])return res.status(404).json({error:"Support case not found."});
+ await createNotification(pool,result.rows[0].user_id,"Support case updated","Your case status is now "+status.replaceAll("_"," ")+".","dashboard.html#protection");
+ res.json({case:result.rows[0]});
+});
+
 app.get("/api/admin/overview", requireAuth, async (req,res) => {
   const access=await pool.query("SELECT role FROM users WHERE id=$1",[req.auth.sub]);if(access.rows[0]?.role!=="admin")return res.status(403).json({error:"Administrator access is required."});
   const [a,b,c,d,e]=await Promise.all([
