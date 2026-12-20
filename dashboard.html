@@ -8,6 +8,27 @@
 <style>
 :root{--bg:#080d1c;--panel:#111a31;--panel2:#172440;--line:#293754;--text:#f7f8ff;--muted:#aebbd5;--cyan:#27d7e8;--purple:#8b5cf6}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#19244b 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.55 Arial,sans-serif}a{color:var(--cyan);text-decoration:none}button,input,select,textarea{font:inherit}button{cursor:pointer}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:17px 5%;border-bottom:1px solid var(--line);background:#080d1cef;position:sticky;top:0;z-index:5}.brand{font-size:22px;font-weight:900;color:white}.brand span{color:var(--cyan)}.top-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.btn{border:0;border-radius:10px;padding:10px 15px;font-weight:700;background:linear-gradient(120deg,var(--cyan),#7c7cff);color:#071020}.btn.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.wrap{max-width:1250px;margin:auto;padding:28px 4% 70px}.welcome{margin-bottom:22px}.welcome h1{font-size:clamp(26px,4vw,38px);margin:0 0 5px}.muted,.small{color:var(--muted)}.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px}.sidebar,.panel,.stat{background:linear-gradient(145deg,var(--panel),#0e172b);border:1px solid var(--line);border-radius:17px}.sidebar{padding:12px;height:max-content;position:sticky;top:85px}.tab{width:100%;display:block;text-align:left;padding:12px;border:0;border-radius:10px;background:transparent;color:var(--muted);margin:3px 0}.tab.active,.tab:hover{background:#26395c;color:white}.content{min-width:0}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}.stat{padding:16px}.stat strong{display:block;font-size:25px}.panel{padding:20px;margin-bottom:17px}.panel h2{margin:0 0 14px;font-size:21px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.field label{font-size:13px;color:var(--muted)}input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #354563;background:#0a1327;color:white;outline:none}textarea{min-height:90px;resize:vertical}.item{padding:14px;border:1px solid var(--line);border-radius:12px;background:#0d172c;margin:10px 0}.item h3{margin:0 0 5px;font-size:17px}.item p{margin:5px 0;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}.item-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.small{font-size:12px}.status{display:inline-block;border-radius:30px;background:#27385a;padding:3px 9px;font-size:12px}.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.notice{padding:12px;border-radius:10px;background:#1b2b4a;color:#cdeaff;margin:10px 0}.hidden{display:none!important}.service-price{font-size:19px;font-weight:800;color:var(--cyan)}@media(max-width:760px){.layout{grid-template-columns:1fr}.sidebar{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.tab{text-align:center;padding:9px 5px;font-size:12px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding:12px}.stat strong{font-size:20px}}@media(max-width:480px){.wrap{padding:20px 4% 55px}.grid{grid-template-columns:1fr}.sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:15px}.top{padding:13px 4%}}
+
+/* PROFESSIONAL SERVICE ORDER CHECKOUT */
+.order-modal{position:fixed;inset:0;z-index:10000;background:rgba(3,7,18,.78);backdrop-filter:blur(7px);display:grid;place-items:center;padding:18px;overflow-y:auto}
+.order-modal.hidden{display:none!important}
+.order-dialog{width:min(100%,620px);max-height:calc(100dvh - 36px);overflow-y:auto;background:linear-gradient(145deg,#172440,#0e172b);border:1px solid #405477;border-radius:20px;padding:clamp(18px,4vw,28px);box-shadow:0 25px 90px #0009}
+.order-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+.order-dialog-head h2{margin:4px 0 0;font-size:clamp(22px,4vw,28px)}
+.order-eyebrow{font-size:11px;font-weight:800;letter-spacing:1.7px;color:#27d7e8}
+.order-close{width:38px;height:38px;border:1px solid #435575;border-radius:11px;background:#1d2b49;color:#fff;font-size:26px;line-height:1}
+.order-summary{padding:18px;background:#0c1529;border:1px solid #34486b;border-radius:14px;margin-bottom:18px}
+.order-summary h3{margin:0 0 5px;font-size:18px;color:#f7f8ff}
+.order-summary p{margin:0 0 13px}
+.order-summary-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding-top:10px;margin-top:10px;border-top:1px solid #293b5b;color:#c6d2e8}
+.order-summary-row strong{color:#55e3c3;text-align:right}
+#orderRequirements{width:100%;min-height:125px;resize:vertical;padding:13px;border:1px solid #405477;border-radius:11px;background:#0b1428;color:#f7f8ff}
+#orderRequirements::placeholder{color:#8998b5}
+.order-notice{min-height:20px;color:#ffbd83;font-size:13px;margin:10px 0}
+.order-dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px}
+.order-dialog-actions button:disabled{opacity:.6;cursor:wait}
+.order-secure-note{font-size:12px;color:#9eacc6;text-align:center;margin:15px 0 0}
+@media(max-width:520px){.order-modal{padding:10px;align-items:center}.order-dialog{padding:17px;border-radius:16px;max-height:calc(100dvh - 20px)}.order-dialog-actions{flex-direction:column-reverse}.order-dialog-actions button{width:100%}}
 </style>
 </head>
 <body>
@@ -28,6 +49,21 @@
 <section class="tab-page hidden" id="page-payments"><div class="panel"><h2>Payments</h2><div class="notice">Pay securely through Paystack. Payments are confirmed by the SkillConnect server before being marked as paid.</div><div id="paymentsList" class="empty">Loading payment records…</div></div></section><section class="tab-page hidden" id="page-messages"><div class="panel"><h2>Order messages</h2><div class="field"><label>Choose order</label><select id="messageOrder"><option value="">Choose an order</option></select></div><div id="messageList" class="empty">Choose an order to view messages.</div><div class="field"><label>Message</label><textarea id="messageBody" maxlength="4000" placeholder="Write a message…"></textarea></div><button class="btn" id="sendMessage">Send message</button><p id="messageNotice" class="small"></p></div></section><section class="tab-page hidden" id="page-saved"><div class="panel"><h2>Saved services</h2><div id="favoritesList" class="empty">Loading…</div></div></section><section class="tab-page hidden" id="page-reviews"><div class="panel"><h2>Reviews and ratings</h2><div id="reviewSummary" class="notice">Loading…</div><div id="reviewsList" class="empty">Loading…</div></div></section><section class="tab-page hidden" id="page-analytics"><div class="panel"><h2>Provider analytics</h2><div id="analyticsPanel" class="empty">Loading…</div></div></section><section class="tab-page hidden" id="page-notifications"><div class="panel"><h2>Notifications</h2><button class="btn alt" id="readAllNotifications">Mark all as read</button><div id="notificationsList" class="empty">Loading…</div></div></section><section class="tab-page hidden" id="page-admin"><div class="panel"><h2>Platform administration</h2><div id="adminPanel" class="empty">Loading…</div></div></section>
 </div></div>
 </main>
+<div id="orderModal" class="order-modal hidden" role="dialog" aria-modal="true" aria-labelledby="orderModalHeading">
+ <div class="order-dialog">
+  <div class="order-dialog-head"><div><span class="order-eyebrow">SERVICE CHECKOUT</span><h2 id="orderModalHeading">Review your order</h2></div><button type="button" class="order-close" id="closeOrderModal" aria-label="Close order form">×</button></div>
+  <div class="order-summary">
+   <h3 id="orderServiceTitle">Selected service</h3>
+   <p id="orderProvider" class="muted"></p>
+   <div class="order-summary-row"><span>Service price</span><strong id="orderPrice"></strong></div>
+   <div class="order-summary-row"><span>Estimated delivery</span><strong id="orderDelivery"></strong></div>
+  </div>
+  <div class="field"><label for="orderRequirements">Project requirements</label><textarea id="orderRequirements" rows="5" maxlength="4000" placeholder="Explain what you need, your preferred style, important details and any deadlines…"></textarea><p class="small">Be clear about the work you expect. You can share files with the provider after ordering through Messages.</p></div>
+  <p id="orderNotice" class="order-notice" role="status"></p>
+  <div class="order-dialog-actions"><button type="button" class="btn alt" id="cancelOrder">Cancel</button><button type="button" class="btn" id="confirmOrder">Place order &amp; continue to payment</button></div>
+  <p class="order-secure-note">Your order is saved on SkillConnect. Payment is handled through Paystack's secure checkout.</p>
+ </div>
+</div>
 <script>
 const API="https://skillconnect-global.onrender.com";
 let user=null,profile=null,orders=[],services=[],payments=[],favorites=[],savedServiceIds=new Set();
@@ -58,7 +94,50 @@ async function loadAdminOverview(){try{const data=await api("/api/admin/overview
 async function loadServices(){const data=await api("/api/services");services=data.services||[];renderServices()}
 function renderServices(){const list=$("marketplaceList");const q=$("serviceSearch").value.toLowerCase(),cat=$("serviceCategory").value;const rows=services.filter(s=>(!cat||s.category===cat)&&[s.title,s.category,s.description,s.provider_name].join(" ").toLowerCase().includes(q));list.className="";list.innerHTML=rows.length?rows.map(s=>'<article class="item"><h3>'+esc(s.title)+'</h3><p>'+esc(s.category)+' · '+Number(s.delivery_days)+' day delivery · '+esc(s.provider_name||"Service provider")+' · '+esc(s.provider_country||"")+'</p><p>'+esc(s.description)+'</p><div class="service-price">'+esc(money(s.price,s.currency))+'</div><div class="item-actions"><button class="btn" data-request="'+s.id+'">Request service</button><button class="btn alt" data-save="'+s.id+'">'+(savedServiceIds.has(s.id)?"★ Saved":"☆ Save service")+'</button></div></article>').join(""):'<div class="empty">No matching services found.</div>';list.querySelectorAll("[data-request]").forEach(b=>b.onclick=()=>requestService(services.find(s=>s.id===b.dataset.request)));list.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>toggleFavorite(b.dataset.save))}
 $("serviceSearch").oninput=renderServices;$("serviceCategory").onchange=renderServices;
-async function requestService(service){if(!service)return;const requirements=prompt("Describe what you need from this provider:");if(requirements===null)return;try{await api("/api/orders",{method:"POST",body:JSON.stringify({service_id:service.id,requirements})});alert("Your order request has been created. You can now pay securely through Paystack.");await Promise.all([loadOrders(),loadPayments()]);activate("orders")}catch(error){alert(error.message)}}
+let selectedServiceForOrder=null;
+function requestService(service){
+ if(!service)return;
+ selectedServiceForOrder=service;
+ $("orderServiceTitle").textContent=service.title;
+ $("orderProvider").textContent="Provider: "+(service.provider_name||"SkillConnect provider")+(service.provider_country?" · "+service.provider_country:"");
+ $("orderPrice").textContent=money(service.price,service.currency);
+ $("orderDelivery").textContent=Number(service.delivery_days)+" day"+(Number(service.delivery_days)===1?"":"s");
+ $("orderRequirements").value="";
+ $("orderNotice").textContent="";
+ $("orderModal").classList.remove("hidden");
+ $("orderRequirements").focus();
+}
+function closeOrderModal(){
+ $("orderModal").classList.add("hidden");
+ selectedServiceForOrder=null;
+}
+$("closeOrderModal").onclick=closeOrderModal;
+$("cancelOrder").onclick=closeOrderModal;
+$("orderModal").addEventListener("click",event=>{if(event.target===$("orderModal"))closeOrderModal()});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("orderModal").classList.contains("hidden"))closeOrderModal()});
+$("confirmOrder").onclick=async()=>{
+ const service=selectedServiceForOrder;
+ if(!service)return;
+ const requirements=$("orderRequirements").value.trim();
+ if(requirements.length<10){$("orderNotice").textContent="Please describe your project in at least 10 characters so the provider understands what you need.";return}
+ const button=$("confirmOrder");
+ button.disabled=true;button.textContent="Creating your order…";$("orderNotice").textContent="";
+ try{
+  const created=await api("/api/orders",{method:"POST",body:JSON.stringify({service_id:service.id,requirements})});
+  if(!created.order||!created.order.id)throw new Error("The order was not returned by the server. Please check your Orders page before trying again.");
+  closeOrderModal();
+  await Promise.allSettled([loadOrders(),loadPayments(),loadNotifications()]);
+  activate("orders");
+  $("globalMessage").textContent="Your order has been created. Opening secure Paystack checkout…";
+  $("globalMessage").classList.remove("hidden");
+  try{await payOrder(created.order.id)}
+  catch(paymentError){
+   $("globalMessage").textContent="Your order was saved, but checkout could not start: "+paymentError.message+" You can retry payment from Orders & tracking.";
+   $("globalMessage").classList.remove("hidden");
+  }
+ }catch(error){$("orderNotice").textContent=error.message}
+ finally{button.disabled=false;button.textContent="Place order & continue to payment"}
+};
 let recentlyPublishedService=null;
 function renderMyServices(rows){const el=$("myServicesList");const visible=rows.length?rows:(recentlyPublishedService?[recentlyPublishedService]:[]);$("statServices").textContent=visible.length;el.className="";el.innerHTML=visible.length?visible.map(s=>'<article class="item"><h3>'+esc(s.title)+'</h3><p>'+esc(s.category)+' · '+esc(money(s.price,s.currency))+' · '+(s.is_active?"Published":"Paused")+'</p><p>'+esc(s.description)+'</p></article>').join(""):'<div class="empty">You have not published a service yet.</div>'}
 async function loadMyServices(){try{const data=await api("/api/my/services");const rows=data.services||[];if(rows.length)recentlyPublishedService=null;renderMyServices(rows);if(recentlyPublishedService&&!rows.some(s=>s.id===recentlyPublishedService.id)){notice("serviceMessage","The server accepted your service, but it did not return it in your published list. Please refresh later or contact support.");}}catch(error){renderMyServices([]);notice("serviceMessage","Could not refresh your published services: "+error.message)}}
