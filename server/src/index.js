@@ -359,6 +359,9 @@ const PAYSTACK_CURRENCIES = new Set(["GHS", "NGN", "USD", "KES", "ZAR"]);
 
 app.post("/api/payments/initialize", requireAuth, async (req, res) => {
   const orderId = String(req.body.order_id || "");
+  const requestedChannel = String(req.body.channel || "all").toLowerCase();
+  const channelOptions = { card: ["card"], mobile_money: ["mobile_money"], all: ["card", "mobile_money", "bank", "bank_transfer", "ussd"] };
+  if (!channelOptions[requestedChannel]) return res.status(400).json({ error: "Choose a supported payment method." });
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) return res.status(400).json({ error: "Choose a valid order." });
   if (!process.env.PAYSTACK_SECRET_KEY) return res.status(503).json({ error: "Paystack is not configured yet." });
   const client = await pool.connect();
@@ -397,7 +400,7 @@ app.post("/api/payments/initialize", requireAuth, async (req, res) => {
         email: order.email, amount, currency, reference,
         callback_url: "https://fgene290.github.io/skillconnect-global/dashboard.html",
         metadata: { order_id: order.id, platform: "SkillConnect" },
-        channels: ["card", "mobile_money", "bank", "bank_transfer", "ussd"]
+        channels: channelOptions[requestedChannel]
       })
     });
     const result = await response.json().catch(() => ({}));
