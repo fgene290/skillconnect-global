@@ -153,3 +153,58 @@ CREATE TABLE IF NOT EXISTS order_deliveries (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS order_deliveries_order_created_idx ON order_deliveries(order_id,created_at DESC);
+
+
+-- Payment protection, cancellation/refund requests, and support disputes.
+CREATE TABLE IF NOT EXISTS cancellation_requests (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+ requester_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ reason text NOT NULL CHECK (length(trim(reason)) BETWEEN 10 AND 1500),
+ status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','declined')),
+ response_note text NOT NULL DEFAULT '',
+ responder_id uuid REFERENCES users(id) ON DELETE SET NULL,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS cancellation_one_pending_per_order ON cancellation_requests(order_id) WHERE status='pending';
+
+CREATE TABLE IF NOT EXISTS refund_requests (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+ payment_id uuid NOT NULL REFERENCES payments(id) ON DELETE CASCADE,
+ requester_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ reason text NOT NULL CHECK (length(trim(reason)) BETWEEN 10 AND 1500),
+ status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved_pending_gateway','declined','refunded')),
+ admin_note text NOT NULL DEFAULT '',
+ reviewed_by uuid REFERENCES users(id) ON DELETE SET NULL,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS refund_one_open_per_payment ON refund_requests(payment_id) WHERE status IN ('pending','approved_pending_gateway');
+
+CREATE TABLE IF NOT EXISTS support_cases (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ order_id uuid REFERENCES orders(id) ON DELETE SET NULL,
+ category text NOT NULL CHECK (category IN ('payment','order','dispute','account','other')),
+ subject text NOT NULL CHECK (length(trim(subject)) BETWEEN 4 AND 160),
+ description text NOT NULL CHECK (length(trim(description)) BETWEEN 10 AND 5000),
+ evidence_url text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','in_review','waiting_for_user','resolved','closed')),
+ priority text NOT NULL DEFAULT 'normal' CHECK (priority IN ('normal','high')),
+ assigned_to uuid REFERENCES users(id) ON DELETE SET NULL,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS support_cases_user_created_idx ON support_cases(user_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS support_cases_status_created_idx ON support_cases(status,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS support_case_messages (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ case_id uuid NOT NULL REFERENCES support_cases(id) ON DELETE CASCADE,
+ sender_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ body text NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 4000),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS support_case_messages_case_created_idx ON support_case_messages(case_id,created_at);
