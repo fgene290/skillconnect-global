@@ -66,6 +66,7 @@
    <div class="order-summary-row"><span>Service price</span><strong id="orderPrice"></strong></div>
    <div class="order-summary-row"><span>Estimated delivery</span><strong id="orderDelivery"></strong></div>
   </div>
+  <div class="field"><label for="paymentChannel">Payment method</label><select id="paymentChannel"><option value="card">Debit / credit card</option><option value="mobile_money">Mobile Money</option><option value="all">Show all available methods</option></select><p class="small">Card payments are processed securely on Paystack. SkillConnect does not store your card details.</p></div>
   <div class="field"><label for="orderRequirements">Project requirements</label><textarea id="orderRequirements" rows="5" maxlength="4000" placeholder="Explain what you need, your preferred style, important details and any deadlines…"></textarea><p class="small">Be clear about the work you expect. You can share files with the provider after ordering through Messages.</p></div>
   <p id="orderNotice" class="order-notice" role="status"></p>
   <div class="order-dialog-actions"><button type="button" class="btn alt" id="cancelOrder">Cancel</button><button type="button" class="btn" id="confirmOrder">Place order &amp; continue to payment</button></div>
@@ -138,7 +139,7 @@ $("confirmOrder").onclick=async()=>{
   activate("orders");
   $("globalMessage").textContent="Your order has been created. Opening secure Paystack checkout…";
   $("globalMessage").classList.remove("hidden");
-  try{await payOrder(created.order.id)}
+  try{await payOrder(created.order.id,$("paymentChannel").value)}
   catch(paymentError){
    $("globalMessage").textContent="Your order was saved, but checkout could not start: "+paymentError.message+" You can retry payment from Orders & tracking.";
    $("globalMessage").classList.remove("hidden");
@@ -188,7 +189,7 @@ function showDeliveryForm(orderId){
   catch(error){$("delivery-error-"+orderId).textContent=error.message;button.disabled=false;button.textContent="Submit work"}
  };
 }
-async function payOrder(orderId){try{const data=await api("/api/payments/initialize",{method:"POST",body:JSON.stringify({order_id:orderId})});if(!data.authorization_url)throw new Error("Paystack did not return a checkout link.");location.href=data.authorization_url}catch(error){alert(error.message)}}
+async function payOrder(orderId,channel="all"){try{const data=await api("/api/payments/initialize",{method:"POST",body:JSON.stringify({order_id:orderId,channel})});if(!data.authorization_url)throw new Error("Paystack did not return a checkout link.");location.href=data.authorization_url}catch(error){alert(error.message)}}
 function openPaymentDocument(p){
  const safe=value=>esc(String(value??"—"));
  const paid=p.status==="paid";
