@@ -485,6 +485,68 @@ app.post("/api/payments/paystack-webhook", async (req, res) => {
   res.sendStatus(200);
 });
 
+// Work delivery and revision workflow.
+app.get("/api/orders/:id/deliveries", requireAuth, async (req,res) => {
+  const order=await pool.query("SELECT id,client_id,provider_id FROM orders WHERE id=$1 AND (client_id=$2 OR provider_id=$2)",[req.params.id,req.auth.sub]);
+  if(!order.rows[0])return res.status(404).json({error:"Order not found."});
+  const result=await pool.query("SELECT d.id,d.order_id,d.provider_id,d.message,d.delivery_url,d.status,d.created_at,d.updated_at,p.full_name AS provider_name FROM order_deliveries d LEFT JOIN profiles p ON p.id=d.provider_id WHERE d.order_id=$1 ORDER BY d.created_at DESC",[req.params.id]);
+  res.json({deliveries:result.rows});
+});
+app.post("/api/orders/:id/deliveries", requireAuth, async (req,res) => {
+  const message=String(req.body.message||"").trim();
+  const deliveryUrl=String(req.body.delivery_url||"").trim();
+  if(message.length<10||message.length>4000)return res.status(400).json({error:"Delivery notes must be between 10 and 4,000 characters."});
+  if(deliveryUrl && (!/^https:\/\//i.test(deliveryUrl)||deliveryUrl.length>1500))return res.status(400).json({error:"Provide a valid HTTPS link to your delivered work."});
+  const db=await pool.connect();
+  try{
+    await db.query("BEGIN");
+    const found=await db.query("SELECT * FROM orders WHERE id=$1 FOR UPDATE",[req.params.id]);
+    const order=found.rows[0];
+    if(!order||order.provider_id!==req.auth.sub){await db.query("ROLLBACK");return res.status(404).json({error:"Provider order not found."});}
+    if(order.status!=="in_progress"){await db.query("ROLLBACK");return res.status(400).json({error:"You can submit delivery only while the order is in progress."});}
+    const latest=await db.query("SELECT status FROM order_deliveries WHERE order_id=$1 ORDER BY created_at DESC LIMIT 1",[order.id]);
+    if(latest.rows[0]?.status==="submitted"){await db.query("ROLLBACK");return res.status(409).json({error:"The client must review the current delivery before another submission."});}
+    const saved=await db.query("INSERT INTO order_deliveries(order_id,provider_id,message,delivery_url) VALUES($1,$2,$3,$4) RETURNING *",[order.id,req.auth.sub,message,deliveryUrl]);
+    await createNotification(db,order.client_id,"Work delivered","Your provider submitted work for "+order.service_title+". Please review it.","dashboard.html#orders");
+    await db.query("COMMIT");
+    res.status(201).json({delivery:saved.rows[0]});
+  }catch(error){await db.query("ROLLBACK");console.error("Submit delivery error:",error);res.status(500).json({error:"Unable to submit delivery."});}
+  finally{db.release();}
+});
+app.post("/api/orders/:id/deliveries/:deliveryId/revision", requireAuth, async (req,res) => {
+  const note=String(req.body.note||"").trim();
+  if(note.length<10||note.length>1200)return res.status(400).json({error:"Explain the requested changes in 10 to 1,200 characters."});
+  const db=await pool.connect();
+  try{
+    await db.query("BEGIN");
+    const found=await db.query("SELECT o.*,d.id AS delivery_id,d.status AS delivery_status FROM orders o JOIN order_deliveries d ON d.order_id=o.id WHERE o.id=$1 AND d.id=$2 FOR UPDATE OF o,d",[req.params.id,req.params.deliveryId]);
+    const order=found.rows[0];
+    if(!order||order.client_id!==req.auth.sub){await db.query("ROLLBACK");return res.status(404).json({error:"Delivery not found for this account."});}
+    if(order.status!=="in_progress"||order.delivery_status!=="submitted"){await db.query("ROLLBACK");return res.status(400).json({error:"This delivery cannot receive a revision request."});}
+    await db.query("UPDATE order_deliveries SET status='revision_requested',updated_at=now() WHERE id=$1",[order.delivery_id]);
+    await db.query("INSERT INTO order_events(order_id,actor_id,status,note) VALUES($1,$2,'in_progress',$3)",[order.id,req.auth.sub,"Revision requested: "+note]);
+    await createNotification(db,order.provider_id,"Revision requested","The client requested changes to "+order.service_title+": "+note,"dashboard.html#orders");
+    await db.query("COMMIT");res.json({success:true});
+  }catch(error){await db.query("ROLLBACK");console.error("Revision request error:",error);res.status(500).json({error:"Unable to request revisions."});}
+  finally{db.release();}
+});
+app.post("/api/orders/:id/deliveries/:deliveryId/accept", requireAuth, async (req,res) => {
+  const db=await pool.connect();
+  try{
+    await db.query("BEGIN");
+    const found=await db.query("SELECT o.*,d.status AS delivery_status FROM orders o JOIN order_deliveries d ON d.order_id=o.id WHERE o.id=$1 AND d.id=$2 FOR UPDATE OF o,d",[req.params.id,req.params.deliveryId]);
+    const order=found.rows[0];
+    if(!order||order.client_id!==req.auth.sub){await db.query("ROLLBACK");return res.status(404).json({error:"Delivery not found for this account."});}
+    if(order.status!=="in_progress"||order.delivery_status!=="submitted"){await db.query("ROLLBACK");return res.status(400).json({error:"Only a submitted delivery can be accepted."});}
+    await db.query("UPDATE order_deliveries SET status='accepted',updated_at=now() WHERE id=$1",[req.params.deliveryId]);
+    const updated=await db.query("UPDATE orders SET status='completed',updated_at=now() WHERE id=$1 RETURNING *",[order.id]);
+    await db.query("INSERT INTO order_events(order_id,actor_id,status,note) VALUES($1,$2,'completed','Client accepted the delivered work')",[order.id,req.auth.sub]);
+    await createNotification(db,order.provider_id,"Delivery accepted","The client accepted your delivery for "+order.service_title+".","dashboard.html#orders");
+    await db.query("COMMIT");res.json({success:true,order:updated.rows[0]});
+  }catch(error){await db.query("ROLLBACK");console.error("Accept delivery error:",error);res.status(500).json({error:"Unable to accept delivery."});}
+  finally{db.release();}
+});
+
 app.get("/api/orders/:id/tracking", requireAuth, async (req, res) => {
   try {
     const order = await pool.query(
