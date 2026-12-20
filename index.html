@@ -627,7 +627,7 @@ nav a{font-weight:600;color:#dce6ff}nav a:hover{color:var(--sc-cyan)}
 .hero:before{content:"";position:absolute;width:320px;height:320px;border-radius:50%;background:#27d7e822;filter:blur(50px);top:10%;left:-160px;pointer-events:none}
 .hero h1 span{background:linear-gradient(90deg,#27d7e8,#a78bfa,#ff83bb);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{color:#d2dcf2}
-.search-box{border:1px solid #536187;border-radius:14px;padding:8px;box-shadow:0 16px 50px #0005}.search-box input{background:transparent;color:#17233f}
+.service-filter-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:920px;margin:18px auto 0}.service-filter-bar input,.service-filter-bar select{width:100%;min-width:0;padding:12px 13px;border:1px solid #526187;border-radius:10px;background:#101b35;color:#f2f5ff;font:inherit}.service-filter-bar input::placeholder{color:#aab7d0}.service-filter-bar button{min-height:42px}.marketplace-search-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px;max-width:1050px;margin:16px auto 0;text-align:left}.marketplace-result-card{padding:16px;border:1px solid #35486c;border-radius:13px;background:#111d38;color:#eaf0ff}.marketplace-result-card h3{margin:0 0 8px;font-size:16px}.marketplace-result-card p{margin:6px 0;color:#c4d0e5;font-size:13px;line-height:1.5}.marketplace-result-card .result-price{font-size:18px;font-weight:800;color:#51e1c2;margin-top:10px}.marketplace-result-card a{display:inline-block;margin-top:10px;color:#5de0ee;font-weight:700;text-decoration:none}.marketplace-empty{grid-column:1/-1;padding:18px;border:1px dashed #526187;border-radius:12px;color:#d2dcf2;text-align:center}@media(max-width:620px){.service-filter-bar{grid-template-columns:repeat(2,minmax(0,1fr))}.service-filter-bar button{grid-column:1/-1}}.search-box{border:1px solid #536187;border-radius:14px;padding:8px;box-shadow:0 16px 50px #0005}.search-box input{background:transparent;color:#17233f}
 .primary-btn,.install-btn{background:linear-gradient(110deg,#27d7e8,#8b5cf6 75%,#f05ca8);color:#07111f;border-radius:11px;padding:13px 22px;box-shadow:0 8px 25px #8b5cf633;transition:transform .2s,filter .2s}
 .primary-btn:hover,.install-btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
 .section{background:transparent}.section h2{color:#fff;letter-spacing:-.7px}.section-intro{color:var(--sc-muted)}
@@ -1003,6 +1003,16 @@ footer{padding:38px 6%}
       <button class="primary-btn" onclick="searchSkills()">Search</button>
     </div>
     <div id="skillSearchResults" class="search-results" aria-live="polite"></div>
+    <div class="service-filter-bar" aria-label="Service filters">
+      <select id="serviceCategoryFilter" aria-label="Filter by category"><option value="">All categories</option><option>Graphic Design</option><option>Web Development</option><option>Video Editing</option><option>Writing</option><option>Data Entry</option><option>Digital Marketing</option><option>Virtual Assistance</option><option>Other</option></select>
+      <input id="serviceMinPrice" type="number" min="0" step="0.01" placeholder="Min price" aria-label="Minimum price">
+      <input id="serviceMaxPrice" type="number" min="0" step="0.01" placeholder="Max price" aria-label="Maximum price">
+      <select id="serviceDeliveryFilter" aria-label="Filter by delivery time"><option value="">Any delivery time</option><option value="3">Within 3 days</option><option value="7">Within 7 days</option><option value="14">Within 14 days</option></select>
+      <input id="serviceCountryFilter" type="search" placeholder="Provider country" aria-label="Filter by provider country">
+      <select id="serviceSort" aria-label="Sort services"><option value="newest">Newest first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="delivery">Fastest delivery</option></select>
+      <button type="button" class="primary-btn" id="applyServiceFilters">Apply filters</button>
+    </div>
+    <div id="marketplaceSearchResults" class="marketplace-search-results" aria-live="polite"></div>
   </section>
 
   <section class="section" id="categories">
@@ -1253,52 +1263,76 @@ footer{padding:38px 6%}
       { name: "Social Media Graphics", detail: "Featured graphic design service", target: "service-social-graphics", terms: "social media graphics posts instagram facebook" }
     ];
 
-    function searchSkills() {
+    let marketplaceServicesCache = [];
+    let marketplaceServicesLoaded = false;
+    async function searchSkills() {
       const input = document.getElementById("skillSearch");
       const results = document.getElementById("skillSearchResults");
+      const cards = document.getElementById("marketplaceSearchResults");
       const term = input.value.trim().toLowerCase();
       document.querySelectorAll(".search-highlight").forEach(el => el.classList.remove("search-highlight"));
-
-      if (!term) {
+      if (!term && !document.getElementById("serviceCategoryFilter").value) {
         results.style.display = "block";
-        results.innerHTML = '<div class="search-result">Type a skill or service to search.</div>';
+        results.innerHTML = '<div class="search-result">Enter a keyword or choose a filter to find services.</div>';
+        cards.innerHTML = "";
         return;
       }
-
-      const words = term.split(/\s+/).filter(Boolean);
-      const matches = skillSearchItems.filter(item => {
-        const searchable = (item.name + " " + item.detail + " " + item.terms).toLowerCase();
-        return searchable.includes(term) || words.every(word => searchable.includes(word));
-      });
-
-      results.innerHTML = "";
-      results.style.display = "block";
-
-      if (!matches.length) {
-        results.innerHTML = '<div class="search-result">No matching skills found. Try another keyword.</div>';
-        return;
-      }
-
-      matches.forEach(item => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "search-result";
-        button.innerHTML = "";
-        const name = document.createElement("strong");
-        name.textContent = item.name;
-        const detail = document.createElement("small");
-        detail.textContent = item.detail;
-        button.append(name, detail);
-        button.addEventListener("click", () => {
-          const target = document.getElementById(item.target);
-          if (!target) return;
-          target.scrollIntoView({ behavior: "smooth", block: "center" });
-          target.classList.add("search-highlight");
-          results.style.display = "none";
+      results.style.display = "none";
+      cards.innerHTML = '<div class="marketplace-empty">Finding matching services…</div>';
+      try {
+        if (!marketplaceServicesLoaded) {
+          const response = await fetch("https://skillconnect-global.onrender.com/api/services");
+          if (!response.ok) throw new Error("Service search is temporarily unavailable.");
+          const data = await response.json();
+          marketplaceServicesCache = data.services || [];
+          marketplaceServicesLoaded = true;
+        }
+        const category = document.getElementById("serviceCategoryFilter").value.toLowerCase();
+        const min = document.getElementById("serviceMinPrice").value;
+        const max = document.getElementById("serviceMaxPrice").value;
+        const days = Number(document.getElementById("serviceDeliveryFilter").value || 0);
+        const country = document.getElementById("serviceCountryFilter").value.trim().toLowerCase();
+        const sort = document.getElementById("serviceSort").value;
+        let matches = marketplaceServicesCache.filter(item => {
+          const searchable = [item.title,item.category,item.description,item.provider_name,item.provider_country].join(" ").toLowerCase();
+          return (!term || searchable.includes(term) || term.split(/\s+/).every(word => searchable.includes(word))) &&
+            (!category || String(item.category).toLowerCase().includes(category)) &&
+            (min === "" || Number(item.price) >= Number(min)) &&
+            (max === "" || Number(item.price) <= Number(max)) &&
+            (!days || Number(item.delivery_days) <= days) &&
+            (!country || String(item.provider_country || "").toLowerCase().includes(country));
         });
-        results.appendChild(button);
-      });
+        if (sort === "price-low") matches.sort((a,b)=>Number(a.price)-Number(b.price));
+        else if (sort === "price-high") matches.sort((a,b)=>Number(b.price)-Number(a.price));
+        else if (sort === "delivery") matches.sort((a,b)=>Number(a.delivery_days)-Number(b.delivery_days));
+        else matches.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+        cards.innerHTML = "";
+        if (!matches.length) {
+          cards.innerHTML = '<div class="marketplace-empty">No services match those filters. Try a different keyword or widen your price range.</div>';
+          return;
+        }
+        matches.forEach(item => {
+          const card = document.createElement("article");
+          card.className = "marketplace-result-card";
+          const title = document.createElement("h3"); title.textContent = item.title;
+          const categoryText = document.createElement("p"); categoryText.textContent = item.category || "Service";
+          const desc = document.createElement("p"); desc.textContent = item.description || "Contact the provider for more details.";
+          const provider = document.createElement("p"); provider.textContent = "Provider: " + (item.provider_name || "SkillConnect provider") + (item.provider_country ? " · " + item.provider_country : "");
+          const delivery = document.createElement("p"); delivery.textContent = "Delivery: " + item.delivery_days + " day(s)";
+          const price = document.createElement("div"); price.className = "result-price"; price.textContent = new Intl.NumberFormat(undefined,{style:"currency",currency:item.currency||"USD"}).format(Number(item.price)||0);
+          card.append(title,categoryText,desc,provider,delivery,price);
+          if (item.provider_id) { const link=document.createElement("a");link.href="profile.html?id="+encodeURIComponent(item.provider_id);link.textContent="View provider profile";card.append(link); }
+          cards.append(card);
+        });
+      } catch (error) {
+        cards.innerHTML = "";
+        const message = document.createElement("div"); message.className = "marketplace-empty"; message.textContent = error.message || "Could not load services. Please try again."; cards.append(message);
+      }
     }
+    document.getElementById("applyServiceFilters").addEventListener("click", searchSkills);
+    ["serviceCategoryFilter","serviceMinPrice","serviceMaxPrice","serviceDeliveryFilter","serviceCountryFilter","serviceSort"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => { if (document.getElementById("skillSearch").value.trim() || document.getElementById("serviceCategoryFilter").value) searchSkills(); });
+    });
 
     document.getElementById("skillSearch").addEventListener("input", searchSkills);
     document.getElementById("skillSearch").addEventListener("keydown", event => {
