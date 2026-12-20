@@ -599,6 +599,13 @@ app.patch("/api/orders/:id/status", requireAuth, async (req, res) => {
     const providerTransitions = { pending:"accepted", accepted:"in_progress", in_progress:"completed" };
     const validProviderMove = order.provider_id === req.auth.sub && providerTransitions[order.status] === nextStatus;
     const validClientCancel = order.client_id === req.auth.sub && order.status === "pending" && nextStatus === "cancelled";
+    if (validProviderMove && (nextStatus === "accepted" || nextStatus === "in_progress")) {
+      const payment = await client.query("SELECT status FROM payments WHERE order_id=$1", [order.id]);
+      if (payment.rows[0]?.status !== "paid") {
+        await client.query("ROLLBACK");
+        return res.status(402).json({ error: "Payment must be confirmed before the provider can accept the order or start work." });
+      }
+    }
     if (!validProviderMove && !validClientCancel) {
       await client.query("ROLLBACK");
       return res.status(403).json({ error: "This status change is not allowed." });
