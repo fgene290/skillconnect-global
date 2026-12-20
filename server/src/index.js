@@ -705,6 +705,11 @@ async function isAdmin(userId) {
  const r=await pool.query("SELECT role FROM users WHERE id=$1",[userId]);
  return r.rows[0]?.role==="admin";
 }
+app.get("/api/admin/audit-logs",requireAuth,async(req,res)=>{
+ if(!(await isAdmin(req.auth.sub)))return res.status(403).json({error:"Administrator access is required."});
+ const result=await pool.query("SELECT l.id,l.action,l.entity_type,l.entity_id,l.details,l.created_at,u.email AS admin_email FROM admin_audit_logs l LEFT JOIN users u ON u.id=l.admin_id ORDER BY l.created_at DESC LIMIT 100");res.json({logs:result.rows});
+});
+
 app.get("/api/protection",requireAuth,async(req,res)=>{
  const rows=await pool.query(
   `SELECT p.id AS payment_id,p.order_id,p.amount,p.currency,p.status AS payment_status,p.gateway_reference,
@@ -793,6 +798,7 @@ app.patch("/api/refunds/:id",requireAuth,async(req,res)=>{
   if(status==="refunded"&&row.status!=="approved_pending_gateway"){await db.query("ROLLBACK");return res.status(409).json({error:"Approve the request first, then confirm the gateway refund has actually completed."});}
   if(status==="refunded")await db.query("UPDATE payments SET status='refunded',updated_at=now() WHERE id=$1",[row.payment_id]);
   await db.query("UPDATE refund_requests SET status=$1,admin_note=$2,reviewed_by=$3,updated_at=now() WHERE id=$4",[status,note,req.auth.sub,row.id]);
+  await db.query("INSERT INTO admin_audit_logs(admin_id,action,entity_type,entity_id,details) VALUES($1,$2,$3,$4,$5)",[req.auth.sub,"refund_"+status,"refund_request",row.id,note]);
   await createNotification(db,row.requester_id,"Refund request updated","Your refund request for "+row.service_title+" is now "+status.replaceAll("_"," ")+".","dashboard.html#protection");
   await db.query("COMMIT");res.json({success:true,status});
  }catch(error){await db.query("ROLLBACK");console.error("Refund review:",error);res.status(500).json({error:"Unable to update refund request."});}finally{db.release();}
@@ -834,6 +840,7 @@ app.patch("/api/support/cases/:id",requireAuth,async(req,res)=>{
  if(!["open","in_review","waiting_for_user","resolved","closed"].includes(status)||!["normal","high"].includes(priority))return res.status(400).json({error:"Invalid case status or priority."});
  const result=await pool.query("UPDATE support_cases SET status=$1,priority=$2,assigned_to=$3,updated_at=now() WHERE id=$4 RETURNING *",[status,priority,req.auth.sub,req.params.id]);
  if(!result.rows[0])return res.status(404).json({error:"Support case not found."});
+ await pool.query("INSERT INTO admin_audit_logs(admin_id,action,entity_type,entity_id,details) VALUES($1,$2,$3,$4,$5)",[req.auth.sub,"support_case_updated","support_case",result.rows[0].id,"status="+status+"; priority="+priority]);
  await createNotification(pool,result.rows[0].user_id,"Support case updated","Your case status is now "+status.replaceAll("_"," ")+".","dashboard.html#protection");
  res.json({case:result.rows[0]});
 });
