@@ -140,3 +140,16 @@ CREATE INDEX IF NOT EXISTS messages_recipient_created_idx ON messages(recipient_
 CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications(user_id, created_at DESC);
 
 CREATE UNIQUE INDEX IF NOT EXISTS payments_gateway_reference_unique ON payments(gateway_reference) WHERE gateway_reference IS NOT NULL;
+
+
+CREATE TABLE IF NOT EXISTS order_deliveries (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  provider_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  message text NOT NULL CHECK (length(trim(message)) BETWEEN 10 AND 4000),
+  delivery_url text NOT NULL DEFAULT '',
+  status text NOT NULL DEFAULT 'submitted' CHECK (status IN ('submitted','revision_requested','accepted')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS order_deliveries_order_created_idx ON order_deliveries(order_id,created_at DESC);
