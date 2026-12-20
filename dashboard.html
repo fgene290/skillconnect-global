@@ -206,7 +206,7 @@ async function loadPayments(){
   const el=$("paymentsList");el.className="";el.replaceChildren();
   const paid=payments.filter(p=>p.status==="paid");
   const total=paid.reduce((sum,p)=>sum+Number(p.amount||0),0);
-  $("paymentSummary").innerHTML='<div class="stat"><span class="small">Transactions</span><strong>'+payments.length+'</strong></div><div class="stat"><span class="small">Confirmed payments</span><strong>'+paid.length+'</strong></div><div class="stat"><span class="small">Paid total (mixed currencies)</span><strong>'+paid.length+'</strong></div>';
+  $("paymentSummary").innerHTML='<div class="stat"><span class="small">Transactions</span><strong>'+payments.length+'</strong></div><div class="stat"><span class="small">Confirmed payments</span><strong>'+paid.length+'</strong></div><div class="stat"><span class="small">Receipts available</span><strong>'+paid.length+'</strong></div>';
   if(!payments.length){el.className="empty";el.textContent="No transactions yet. When you request a service, your payment history will appear here.";return;}
   payments.forEach(p=>{
    const item=document.createElement("article");item.className="item";
