@@ -449,7 +449,21 @@ app.post("/api/payments/verify", requireAuth, async (req, res) => {
 
 app.get("/api/payments", requireAuth, async (req, res) => {
   try {
-    const result = await pool.query("SELECT id,order_id,payer_id,provider_id,amount,currency,status,gateway,gateway_reference,created_at,updated_at FROM payments WHERE payer_id=$1 OR provider_id=$1 ORDER BY created_at DESC LIMIT 100", [req.auth.sub]);
+    const result = await pool.query(
+      `SELECT p.id,p.order_id,p.payer_id,p.provider_id,p.amount,p.currency,p.status,p.gateway,p.gateway_reference,p.created_at,p.updated_at,
+              o.service_title,o.created_at AS order_created_at,
+              cp.full_name AS payer_name,cu.email AS payer_email,
+              pp.full_name AS provider_name,pu.email AS provider_email
+       FROM payments p
+       JOIN orders o ON o.id=p.order_id
+       JOIN users cu ON cu.id=p.payer_id
+       JOIN users pu ON pu.id=p.provider_id
+       LEFT JOIN profiles cp ON cp.id=p.payer_id
+       LEFT JOIN profiles pp ON pp.id=p.provider_id
+       WHERE p.payer_id=$1 OR p.provider_id=$1
+       ORDER BY p.created_at DESC LIMIT 100`,
+      [req.auth.sub]
+    );
     res.json({ payments: result.rows });
   } catch (error) {
     console.error("Load payments error:", error);
