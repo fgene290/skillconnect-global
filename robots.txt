@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fgene290.github.io/skillconnect-global/sitemap.xml
