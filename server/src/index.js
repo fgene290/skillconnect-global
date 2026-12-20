@@ -596,7 +596,7 @@ app.patch("/api/orders/:id/status", requireAuth, async (req, res) => {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "Order not found." });
     }
-    const providerTransitions = { pending:"accepted", accepted:"in_progress", in_progress:"completed" };
+    const providerTransitions = { pending:"accepted", accepted:"in_progress" };
     const validProviderMove = order.provider_id === req.auth.sub && providerTransitions[order.status] === nextStatus;
     const validClientCancel = order.client_id === req.auth.sub && order.status === "pending" && nextStatus === "cancelled";
     if (validProviderMove && (nextStatus === "accepted" || nextStatus === "in_progress")) {
